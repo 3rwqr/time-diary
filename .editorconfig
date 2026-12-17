@@ -1,0 +1,22 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{js,css,html,json}]
+indent_size = 2
+
+[*.md]
+# 文档里的行尾空格有时是故意的（两空格 = 换行）
+trim_trailing_whitespace = false
+
+[*.{bat,cmd}]
+end_of_line = crlf
+# ⚠ 这两个文件是 GBK 编码 + CRLF 换行，Windows 的 cmd 才认。
+#   编辑器里改完请务必「另存为 ANSI / GBK」，存成 UTF-8 会让中文全变乱码。
+charset = latin1

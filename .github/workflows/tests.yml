@@ -1,0 +1,59 @@
+name: 自测
+
+# 为什么只配 Windows：
+#   这个程序调的全是 Win32（SetWinEventHook、GetForegroundWindow、SetWindowRgn），
+#   在 Linux / macOS 上连 import 都过不去。硬要跨平台跑，只会得到一堆误导性的红叉。
+#
+# 为什么跳过 fillguard：
+#   它要真的找窗口、真的裁剪、真的抢前台。CI 机器没有交互式桌面会话，
+#   跑了也是假失败。这一支留在本机手工跑。
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:      # 手动点一下也能跑
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    env:
+      # 运行器的控制台是 GBK（charmap），测试脚本 print 中文进度会当场 UnicodeEncodeError。
+      # PYTHONUTF8 让解释器全程按 UTF-8 走，PYTHONIOENCODING 管住管道和重定向。
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    strategy:
+      fail-fast: false    # 一个版本挂了，另一个版本的结果也要看到
+      matrix:
+        python: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: 环境信息
+        run: |
+          python --version
+          python -c "import sys; print(sys.platform, sys.version_info[:2])"
+
+      - name: 仓库里不该有个人配置
+        shell: pwsh
+        run: |
+          # ★ 必须放在跑测试之前。测试会调 load_config()，首次运行逻辑顺手就把
+          #   config/config.json 生成出来了 —— 2026-12-12 这条检查原来排在后面，
+          #   于是它检查的是「测试刚生成的那个」，每一轮都红。
+          if (Test-Path config/config.json) { throw "config.json should not be in the repo" }
+
+      - name: 跑全部自测（跳过需要真实桌面的）
+        run: python tests/run_all.py --skip fillguard
+
+      - name: 确认首次运行能自动生成配置
+        shell: pwsh
+        run: |
+          # 仓库里原本没有 config/config.json（含个人设置）。别人 clone 下来第一件事
+          # 就是启动，这一条保证它不会一开始就崩。上一步跑测试时可能已经生成过一份，
+          # 先删掉，看它能不能从 config.example.json 自己长回来。
+          if (Test-Path config/config.json) { Remove-Item config/config.json -Force }
+          python -c "import os, bootstrap; p = bootstrap.ensure_config(); assert os.path.exists(p), 'config.json not created'; print('config ok:', p); print('version:', bootstrap.read_version())"

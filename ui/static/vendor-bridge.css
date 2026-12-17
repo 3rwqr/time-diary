@@ -1,0 +1,178 @@
+/* ============================================================
+   ★ 桥接层：把第三方组件（vanilla-calendar-pro）的主题变量
+     接到我们自己的令牌上（theme.css）。
+
+   为什么单独一个文件：
+     - 第三方组件有它自己的变量名（--vc-*），不桥接就是它自带的
+       蓝白配色，跟界面打架。
+     - 全部集中在这里，等于给第三方做了一层"适配器"。
+       以后换日历组件 / 换配色，只动这一个文件，业务代码零改动。
+
+   ⚠ 升级 vanilla-calendar 时检查：下面用到的 --vc-* 变量名、
+     以及 [data-vc-date] 这类结构选择器是否还成立。
+     变量清单来源：core.css（v3.4.0 共 52 个，这里覆盖主要的那些）。
+   ============================================================ */
+
+/* ⚠ 注意：组件把 data-vc="calendar" 加在容器元素**自己**身上，不是子元素。
+   所以这里必须用 #calMount 本身（ID 优先级也刚好够盖掉它自带的两套主题）。 */
+#calMount,
+#calMount [data-vc="calendar"] {
+  /* —— 底板 —— */
+  --vc-bg: var(--bg-bar);
+  --vc-color: var(--text);
+  --vc-font-family: inherit;
+  --vc-font-size: var(--fs-base, 14px);
+
+  /* —— 顶栏（‹ 2026 年 10 月 ›，点标题可跳年/月）—— */
+  --vc-header-color: var(--text-mute);
+  --vc-title-color: var(--text);
+  --vc-title-color-hover: var(--accent);
+  --vc-title-color-disabled: var(--text-faint);
+
+  /* —— 星期行 —— */
+  --vc-week-day-color: var(--text-mute);
+  --vc-week-day-off-color: var(--text-mute);
+
+  /* —— 普通日期 —— */
+  --vc-date-color: var(--text-dim);
+  --vc-date-color-hover: var(--text);
+  --vc-date-hover-bg: var(--bg-hover);
+  --vc-date-hover-edge-bg: var(--bg-hover);
+  --vc-date-bg: transparent;
+  --vc-date-bg-hover: var(--bg-hover);
+
+  /* —— 上下月溢出的日期（淡淡的，方便连着翻）—— */
+  --vc-date-outside-color: var(--text-mute);
+
+  /* —— 今天：只描一圈，不抢选中态 —— */
+  --vc-date-today-bg: transparent;
+  --vc-date-today-color: var(--accent-soft);
+  --vc-date-today-outside-color: var(--text-faint);
+
+  /* —— 选中：实心主色 + 深字 —— */
+  --vc-date-selected-bg: var(--accent);
+  --vc-date-selected-color: var(--accent-ink);
+  --vc-date-selected-outside-bg: var(--accent);
+  --vc-date-selected-outside-color: var(--accent-ink);
+
+  /* —— 周末 —— */
+  --vc-date-weekend-color: var(--text-mute);
+  --vc-date-weekend-hover-bg: var(--bg-hover);
+  --vc-date-weekend-bg-hover: var(--bg-hover);
+  --vc-date-weekend-hover-edge-bg: var(--bg-hover);
+  --vc-date-weekend-selected-bg: var(--accent);
+  --vc-date-weekend-selected-color: var(--accent-ink);
+  --vc-date-weekend-today-color: var(--accent-soft);
+
+  /* 上/下月溢出的周末：★ 这一组不设就会冒出组件默认的深蓝块（#0f172a），
+     表现为「上个月某个周日整格是蓝的」，很难看出是漏了变量 */
+  --vc-date-weekend-outside-bg: transparent;
+  --vc-date-weekend-outside-bg-hover: var(--bg-hover);
+  --vc-date-weekend-outside-hover-bg: var(--bg-hover);
+  --vc-date-weekend-outside-color: var(--text-mute);
+  --vc-date-weekend-outside-color-hover: var(--text-dim);
+  --vc-date-weekend-today-outside-color: var(--text-faint);
+
+  /* —— 不可选 —— */
+  --vc-date-disabled-color: var(--text-faint);
+  --vc-date-weekend-disabled-color: var(--text-faint);
+
+  /* —— 年/月网格（点标题后出现的那个面板，能一口气跳十几年）—— */
+  --vc-months-years-color: var(--text-dim);
+  --vc-months-years-bg: transparent;
+  --vc-months-years-bg-hover: var(--bg-hover);
+  --vc-months-years-color-hover: var(--text);
+  --vc-months-years-bg-selected: var(--accent);
+  --vc-months-years-color-selected: var(--accent-ink);
+  --vc-months-years-color-disabled: var(--text-faint);
+
+  /* —— 键盘焦点圈 —— */
+  --vc-focus-outline-color: var(--accent);
+}
+
+/* 组件自带的圆角/padding 版式，收一点，跟顶栏按钮同一套比例 */
+#calMount,
+#calMount [data-vc="calendar"] {
+  border-radius: var(--radius-lg);
+  padding: 10px 10px 12px;
+  min-width: 244px;
+  background-color: var(--bg-bar);
+  color: var(--text);
+}
+
+/* 顶栏那行标题做成明显可点的样子 */
+#calMount .vc-header {
+  margin-bottom: 6px;
+}
+#calMount [data-vc-arrow] {
+  border-radius: var(--radius-sm);
+  color: var(--text-mute);
+}
+#calMount [data-vc-arrow]:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------
+   标题顺序："10 月 2026" → "2026 年 10 月"
+   组件把标题拆成两个按钮（.vc-month / .vc-year），各自可点：
+     点「2026」→ 弹出年份网格，可以一口气跳十几年
+     点「10 月」→ 弹出月份网格
+   所以只要把两个按钮的排列方向反过来，再给年份补个"年"字，
+   顺序就符合中文习惯，而且两个按钮的可点能力一个都没丢。
+   ------------------------------------------------------------ */
+#calMount [data-vc-header="content"] {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+}
+#calMount .vc-year::after {
+  content: " 年";
+}
+#calMount .vc-month {
+  margin-left: 2px;
+}
+
+/* ------------------------------------------------------------
+   自定义标记：有记录的那天，日期下面点一个小绿点。
+   由 components/calendar.js 在 onCreateDateEls 里加 class="td-has"。
+
+   ★ 定位基准放在「格子」(.vc-date) 上而不是按钮上：
+     按钮的内边距不对称，用按钮做基准点会偏左几个像素。
+     格子是等宽的 grid 单元，用 left:50% + translateX 一定居中。
+   ------------------------------------------------------------ */
+#calMount .vc-date {
+  position: relative;
+}
+#calMount [data-vc-date].td-has::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 3px;
+  height: 3px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: .8;
+  pointer-events: none;
+}
+#calMount [data-vc-date].td-has[data-vc-date-selected]::after {
+  background: var(--accent-ink);
+  opacity: .55;
+}
+
+/* ------------------------------------------------------------
+   字号：★ 组件默认把日期缩到 .75em（13px → 9.75px），
+   小到肉眼发虚。这一条之前被误判成「颜色对比度不够」，
+   查了两轮才发现是字号。这里按格子尺寸定死，不再跟着缩放。
+   ------------------------------------------------------------ */
+#calMount .vc-week__day {
+  font-size: var(--fs-xs, 12px);
+  letter-spacing: .3px;
+}
+#calMount .vc-date__btn {
+  font-size: var(--fs-sm, 13px);
+  font-variant-numeric: tabular-nums;
+}

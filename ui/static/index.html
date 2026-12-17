@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+
+<!-- ★ 页面出异常时，别再给一片白（2026-11-07）。
+     那天 app.js 顶层撞了 TDZ（`Cannot access 'state' before initialization`），
+     整份脚本从那一行就停了 —— 屏幕上只剩这个文件里的静态框架（顶栏、左栏），
+     右边全空，用户看到的就是"软件崩了"；而 tray.log 一个字都没有，
+     因为服务端完全正常，是页面自己停摆了。
+     ★ 这段必须放在**最前面**，而且不许依赖任何别的文件（不能等 theme.css、
+       不能等 app.js）：它要能在"别的东西全挂了"的情况下自己活下来。
+       样式全部内联，不用 CSS 变量 —— 变量在 theme.css 里，那正是可能没加载的那个。 -->
+<script>
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    shown = true;
+    try {
+      var bar = document.createElement("div");
+      bar.setAttribute("style",
+        "position:fixed;left:0;right:0;top:0;z-index:2147483647;"
+        + "background:#b3261e;color:#fff;padding:10px 40px 10px 14px;"
+        + "font:13px/1.6 -apple-system,BlinkMacSystemFont,'Microsoft YaHei',sans-serif;"
+        + "white-space:pre-wrap;box-shadow:0 2px 10px rgba(0,0,0,.35)");
+      bar.textContent = "页面出错了（先按 F5 刷新；还不行，把下面这句发给我）：\n" + msg;
+      var x = document.createElement("span");
+      x.textContent = "×";
+      x.setAttribute("style",
+        "position:absolute;right:12px;top:6px;font-size:20px;line-height:1;"
+        + "cursor:pointer;opacity:.8");
+      x.onclick = function () { bar.remove(); };
+      bar.appendChild(x);
+      (document.body || document.documentElement).appendChild(bar);
+    } catch (e) { /* 这段自己绝不能出事 */ }
+  }
+  window.addEventListener("error", function (e) {
+    var m = (e && e.message) || "未知错误";
+    if (e && e.filename) m += "\n" + e.filename.replace(location.origin, "") + ":" + e.lineno;
+    show(m);
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e && e.reason;
+    show("异步出错：" + ((r && r.message) || String(r)));
+  });
+})();
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时间日记</title>
+<link rel="icon" href="/favicon.ico">
+
+<!-- ★ 一天九段的时刻表（2026-11-01）。必须是**第一个**加载的：
+     下面的 tod.js 要问它"现在哪一段"，sky.js 要问它"这一段用哪张画"。
+     只有这一份表，别处不许再写 if (h < 6) —— 两份时刻表迟早打架。
+     几 KB、同步、本地读，代价就是一次磁盘访问。 -->
+<script src="/slots.js"></script>
+
+<!-- ★ 按当天真实时间算色相，必须在**样式表之前、同步**执行：
+     它在根节点上写 --tod-h / --tod-h2 / --tod-h3，下面的 CSS 全部依赖这三个值。
+     做成 defer 就会先按兜底色画一帧、再变成真颜色，肉眼能看见"闪一下"。
+     文件只有一个，几 KB，本地读，代价就是一次磁盘访问。 -->
+<script src="/tod.js"></script>
+
+<!-- 每一段记录头上那片天（按它自己的开始时间算）。纯计算，不碰 DOM，
+     所以放 defer 没关系 —— 首次绘制之前 app.js 就会调到它。
+     拆成独立文件是因为它是"配色 + 天体"的一套东西，和 tod.js 那套
+     "全局色相"职责不同：tod.js 管页面外壳，这个管每一条卡片。 -->
+<script src="/sky.js" defer></script>
+
+<!-- 整页远景：每天一张固定的照片 + 视差（2026-11-01）。
+     ★ 必须排在 app.js 前面：app.js 的 loadDay() 会调 Scenery.setDate()。
+     它自己也会先按"今天"拉一次，所以首屏不用等 loadDay。 -->
+<script src="/scenery.js" defer></script>
+
+<!-- 第三方：日历（vanilla-calendar-pro 3.4.0，MIT）。原样引用，不改它的文件。 -->
+<link rel="stylesheet" href="/vendor/vanilla-calendar/core.css">
+
+<!-- 我们自己的：先令牌，再桥接，最后布局。顺序不能乱。 -->
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/vendor-bridge.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<div class="shell">
+  <header class="topbar">
+    <!-- ★ 2026-11-01 夜：这里原来有一块「▢ 时间日记」（品牌点 + 软件名）。
+         软件的窗口标题已经是「时间日记」（Edge 应用模式的标题栏读的是
+         <title>），同一句话在一条屏幕上出现两遍，左上角就显得又挤又重复。
+         现在只留窗口标题那一份：栏里只放**这一页的内容**（日期条），以及右边的操作。
+         ★ 别在这里再补一行软件名 —— 想改名字去设置页改，窗口标题会跟着变。 -->
+    <div class="topbar-inner">
+      <!-- 日期条：整块可点，不再是「只有小三角能点」 -->
+      <div class="datebar">
+        <button class="iconbtn" id="prevDay" data-icon="chevron-left" title="前一天"></button>
+
+        <button class="datebtn" id="dateBtn" title="选择日期">
+          <span class="datebtn-ico" data-icon="calendar-days"></span>
+          <span class="datebtn-main" id="dateMain">—</span>
+          <span class="datebtn-sub" id="dateSub"></span>
+        </button>
+
+        <button class="iconbtn" id="nextDay" data-icon="chevron-right" title="后一天"></button>
+        <button class="ghostbtn" id="todayBtn">今天</button>
+      </div>
+
+      <!-- 设置页的顶栏（2026-11-05）：日期条属于记录页，摆在设置页上只会让人
+           以为「改设置还要挑哪一天」。两页共用一条顶栏，换页时按 .is-settings
+           切换显示哪一组 —— 别再加第二条顶栏。 -->
+      <div class="setbar">
+        <span class="setbar-ico" data-icon="settings"></span>
+        <span class="setbar-title">设置</span>
+        <span class="setbar-hint">改完就存，不用点保存</span>
+      </div>
+
+      <!-- 搜索页的顶栏（2026-11-08）：这一页问的是「一段时间」，不是「哪一天」，
+           所以日期条也要收起来 —— 摆着会让人以为搜索还要先挑一天。 -->
+      <div class="srchbar">
+        <span class="setbar-ico" data-icon="search"></span>
+        <span class="setbar-title">搜索</span>
+        <span class="setbar-hint">这段时间都花在哪了</span>
+      </div>
+
+      <div class="spacer"></div>
+
+      <!-- 只在设置页出现：把每一行后面那个「?」一次全打开 -->
+      <button class="ghostbtn" id="setMoreBtn" title="把每一项的详细说明都摊开">展开说明</button>
+      <!-- 这一天还有几个程序名是英文（2026-12-12 第六十八轮）。
+           有才出现，没有就整颗藏起来 —— 顶栏不该挂一颗永远点不出东西的按钮。 -->
+      <button class="ghostbtn name-entry" id="nameBtn" hidden
+              title="这几个程序还是英文名，改成中文以后就不用再看了"></button>
+      <button class="iconbtn" id="refreshBtn" data-icon="refresh-cw" title="刷新"></button>
+    </div>
+  </header>
+
+  <div class="main">
+    <nav class="rail">
+      <button class="rail-item active" id="navDay">
+        <span class="rail-ico" data-icon="list"></span>
+        <span class="rail-label">记录</span>
+      </button>
+      <button class="rail-item" id="navSearch">
+        <span class="rail-ico" data-icon="search"></span>
+        <span class="rail-label">搜索</span>
+      </button>
+      <button class="rail-item" id="navSettings">
+        <span class="rail-ico" data-icon="settings"></span>
+        <span class="rail-label">设置</span>
+      </button>
+    </nav>
+
+    <div class="content">
+      <section class="page active" id="page-day">
+        <div id="summaryWrap"></div>
+        <div id="rows"></div>
+        <div id="alldayWrap"></div>
+      </section>
+
+      <section class="page" id="page-search">
+        <!-- 一张图：横轴是哪几天、每天里哪几块、每块多大 = 花了多久（2026-11-08）。
+             块的大小按秒数算，长得像 WinDirStat 那种硬盘方块图 —— 用户要的就是
+             「一眼看出这段时间被什么吃掉了」。 -->
+        <div class="srch-bar">
+          <!-- 两种看法（2026-11-09 用户要的第二种搜索）：
+               按程序 —— 这段时间的时间花在哪些程序上（一块 = 一个程序）；
+               按名字 —— 某个程序这些天天天用多久（一块 = 一天）。
+               同一份数据、同一个接口，只是切法不同。 -->
+          <div class="srch-mode" id="srchMode">
+            <button class="srch-tab is-on" data-mode="app" type="button">按程序</button>
+            <button class="srch-tab" data-mode="name" type="button">按名字</button>
+          </div>
+          <label class="srch-field" id="srchQWrap">
+            <input type="search" id="srchQ" class="srch-input srch-q"
+                   placeholder="比如 软件A、软件B" autocomplete="off">
+          </label>
+          <span class="srch-sep"></span>
+          <label class="srch-field">
+            <span class="srch-cap">从</span>
+            <input type="date" id="srchFrom" class="srch-input">
+          </label>
+          <span class="srch-arrow">→</span>
+          <label class="srch-field">
+            <span class="srch-cap">到</span>
+            <input type="date" id="srchTo" class="srch-input">
+          </label>
+          <button class="ghostbtn" id="srchGo">查</button>
+          <span class="srch-sep"></span>
+          <button class="ghostbtn srch-quick" data-days="7">最近 7 天</button>
+          <button class="ghostbtn srch-quick" data-days="30">30 天</button>
+          <button class="ghostbtn srch-quick" data-days="90">90 天</button>
+        </div>
+
+        <div class="srch-sum" id="srchSum"></div>
+        <!-- ★ 图例放在图**上面**（2026-11-08 第二次改）。原来在图下面，
+             窗口一矮最后一行就被下边缘切掉半个字 —— flex 修过一次、
+             grid 又修过一次，都是差十几像素，因为地图的高度是"剩下的都归你"，
+             而图例换不换行要等字体量完才知道，两头总对不齐。
+             挪到上面之后，需要裁的那一头变成地图（方块图铺满就好看，裁掉几像素
+             没人看得出来），图例永远不会被切。 -->
+        <div class="srch-legend" id="srchLegend"></div>
+        <div class="srch-map" id="srchMap"></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div id="settingsBody"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 日历浮层放在 body 下，用 fixed 定位，不会被顶栏裁掉 -->
+<div class="calpop" id="calPop" aria-hidden="true">
+  <div id="calMount"></div>
+</div>
+
+<!-- 右下角的「补全日记」：提醒条 / 补一段的卡片都挂在这里（2026-11-03 深夜）。
+     放在 body 下而不是 .content 里 —— 它是页面级的东西，跟着视口钉在右下角，
+     不该被记录页的滚动容器裁掉，也不该跟着表格一起重画。 -->
+<div id="fillWrap" hidden></div>
+
+<!-- 右下角的「英文名改中文」（2026-12-12 第六十八轮）。和 fillWrap 同一个位置、
+     同一套 .fillbar 外壳 —— 它俩不会同时出现（见 app.js 的 nameShow），
+     真撞上了就把这一张抬到补全面板上面去。 -->
+<div id="nameWrap" hidden></div>
+
+<script src="/vendor/vanilla-calendar/index.js" defer></script>
+<!-- 方块图的**排版**：d3-hierarchy（v3.1.2，ISC 许可，见同目录 LICENSE.txt）。
+     只借它算位置（squarified treemap，Bruls 那篇论文的算法），画还是我们自己画 ——
+     d3 的 .padding() 是"往里缩"，块本来就只有几像素时会被缩没；
+     配色、文字、悬停也都要跟着主题走，这部分它管不着。 -->
+<script src="/vendor/d3-hierarchy/d3-hierarchy.min.js" defer></script>
+<script src="/vendor/lucide/icons.js" defer></script>
+<script src="/components/icons.js" defer></script>
+<script src="/components/calendar.js" defer></script>
+<script src="/components/settings.js" defer></script>
+<script src="/app.js" defer></script>
+</body>
+</html>

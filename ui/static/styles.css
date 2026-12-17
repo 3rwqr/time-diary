@@ -1,0 +1,2955 @@
+/* ============================================================
+   布局与组件外观。颜色来自 theme.css 的令牌，这里不出现色值。
+   间距只用 --sp-1~7，字号只用 --fs-*，层级只用 --z-*。
+   规矩见 docs/DESIGN.md。
+   ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  /* 顶部 320px 一层跟随当前时段的薄光，往下就是纸色。
+     只用 1 个渐变、不铺整页：铺满会让正文的对比度跟着时间变。 */
+  background: linear-gradient(180deg, var(--bg-top) 0, var(--bg) 320px) var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);   /* 中文正文 1.7，不能照西文的 1.4 */
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ico { flex: none; display: block; }
+
+/* 滚动条：默认那套在深色下太扎眼 */
+.page::-webkit-scrollbar { width: 10px; }
+.page::-webkit-scrollbar-thumb {
+  background: var(--line); border-radius: var(--radius-sm);
+  border: 3px solid var(--bg); background-clip: padding-box;
+}
+.page::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: padding-box; }
+.page::-webkit-scrollbar-track { background: transparent; }
+
+.shell { display: flex; flex-direction: column; height: 100vh; }
+
+/* ================= 顶栏 ================= */
+
+.topbar {
+  height: 52px; flex: none;
+  display: flex; align-items: center;
+  /* ★ 左内边距要**跳过左栏**：顶栏横跨整个窗口，而下面的版心是在
+     「左栏右边那片区域」里居中的。不减这一下，栏里的东西会比卡片偏左
+     半个左栏宽（37px）。--rail-w 是变量，左栏以后变宽这里自动跟着走。 */
+  padding: 0 var(--sp-5) 0 calc(var(--rail-w) + var(--sp-5));
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--line);
+}
+
+/* 栏里的东西和下面的卡片共用一条版心线：日期条贴这条线的左边缘，
+   刷新按钮贴右边缘。
+   ★ 不加这层「max-width + auto」的后果（全屏 1920 实测）：日期条在 x=537、
+     刷新在 1870，卡片是 537~1457 —— 栏里的东西两头都离卡片很远，
+     看着像"没对齐"，其实是栏自己没有版心。 */
+.topbar-inner {
+  width: 100%; max-width: var(--col-w); margin-inline: auto;
+  display: flex; align-items: center; gap: var(--sp-3);
+  min-width: 0;
+}
+
+/* 日期条 = 这一页的标题（窗口标题是软件名，这里才是"哪一天"）。
+   ★ 2026-11-01 夜之前它是绝对定位居中在窗口里的（那时左边有品牌块，
+     两边宽度不等，flex 居中会偏）。现在左上角那块品牌没了，日期条就是
+     栏里第一个东西，老老实实待在流里即可 —— 绝对定位既多余，又会在
+     窗口变窄时压到刷新按钮上。 */
+.datebar {
+  display: flex; align-items: center; gap: var(--sp-2);
+  min-width: 0;
+}
+
+/* —— 日期条 —— */
+.iconbtn {
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid transparent;
+  border-radius: var(--radius); color: var(--text-mute);
+  cursor: pointer; font-family: inherit;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.iconbtn:hover { background: var(--bg-hover); color: var(--text); }
+.iconbtn:active { transform: translateY(.5px); }
+
+/* 整块可点：这就是原来那个「小三角点不到」的替代品 */
+.datebtn {
+  display: flex; align-items: center; gap: var(--sp-2);
+  height: 32px; padding: 0 var(--sp-3);
+  background: var(--bg-hover);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text); cursor: pointer; font-family: inherit;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.datebtn:hover { border-color: var(--text-faint); background: var(--bg-sunk); }
+.datebtn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.datebtn-ico { color: var(--text-mute); display: flex; }
+.datebtn:hover .datebtn-ico { color: var(--accent); }
+.datebtn-main { font-size: var(--fs-base); font-weight: 600; letter-spacing: .2px; }
+.datebtn-sub {
+  font-size: var(--fs-sm); color: var(--text-mute);
+  padding-left: var(--sp-2); border-left: 1px solid var(--line);
+}
+
+.ghostbtn {
+  height: 30px; padding: 0 var(--sp-3);
+  background: transparent; border: 1px solid var(--line);
+  border-radius: var(--radius); color: var(--text-dim);
+  font-size: var(--fs-sm); font-weight: 500; cursor: pointer; font-family: inherit;
+  transition: all var(--dur) var(--ease);
+}
+.ghostbtn:hover { color: var(--text); border-color: var(--text-faint); background: var(--bg-hover); }
+.ghostbtn.is-current {
+  color: var(--accent-soft); border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.spacer { margin-left: auto; }
+
+/* ================= 主体 ================= */
+
+.main { flex: 1; display: flex; min-height: 0; }
+
+/* —— 左窄栏 —— */
+.rail {
+  width: var(--rail-w); flex: none;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--line);
+  padding: var(--sp-3) var(--sp-2);
+  display: flex; flex-direction: column; gap: var(--sp-1);
+}
+.rail-item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  background: transparent; border: none; border-radius: var(--radius);
+  color: var(--text-mute); cursor: pointer; font-family: inherit;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.rail-item:hover { color: var(--text-dim); background: var(--bg-hover); }
+/* 选中：深绿底 + 绿图标 + 字变亮。比在窗口最左边贴一条竖线干净得多 */
+.rail-item.active {
+  color: var(--accent-soft);
+  background: var(--accent-bg);
+}
+.rail-item.active .rail-ico { color: var(--accent); }
+.rail-ico { display: flex; }
+/* 2026-11-01 晚：11px → 13px/500。它只有两个字（「记录」「设置」），
+   是整个软件里频率最高的两个入口，11px 在 74px 的窄栏里小得像个角标。 */
+.rail-label { font-size: var(--fs-sm); font-weight: 500; letter-spacing: .2px; }
+
+/* —— 内容区 —— */
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.page {
+  flex: 1; overflow: auto;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  display: none;
+}
+.page.active { display: block; animation: fade var(--dur) var(--ease); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* —— 记录列表：一条一段，每段一片天 —— */
+/* 2026-10-31 深夜第二版：骨架照 F:\实例.docx 那张结构图
+
+       ——————— 00:00 ———————         ← 开始时间：居中、最显眼、两侧长线
+    内容区：这段时间在干什么             ← 内容主体，点这一行就能改
+                            使用时长     ← 右下角第一行
+                          08:26 结束     ← 右下角第二行
+
+   又加了一层：**每段自己一片天**。00:00 那条是星空，12:23 那条是正午蓝天加大
+   太阳，16:27 那条是傍晚的暖光 —— 按这条的**开始时间**算，不是全页一个背景。
+   配色表和天体位置在 static/sky.js。
+
+   ★ 代价与解法：一页上同时有深卡和浅卡，字色不能再全页一套。
+     所以每条自己带一套 --k-* 变量（写在元素的 style 上），下面再把 --tod-*
+     **指过去**：
+
+         .entry { --tod-body: var(--k-ink); ... }
+
+     这样卡内原来所有用 --tod-* 的规则一行都不用改，自动跟着这条的天走。
+     不这么做就得把每条规则都改成读 --k-*，两百行里改错一处就是"某一条的字
+     看不见了"，而且只在那个时段才复现。
+
+   宽度收到 920：铺到 1400px 会变成「左边一句话、右边一片空地」。 */
+/* 版心：三块（总结 / 记录 / 全天挂着）共用一条竖线，并在宽窗里居中。
+   ★ 只写 max-width 不写 auto 的后果就是"全屏时全挤在左边"（用户 11-01 提的）。 */
+#rows { max-width: var(--col-w); margin-inline: auto; }
+
+.entry {
+  position: relative;
+  isolation: isolate;          /* 卡内 z-index 自成一层，别和页面上的浮层打架 */
+  overflow: hidden;            /* 天体和圆角都得裁在卡片里 */
+  padding: 16px var(--sp-5);
+
+  /* 三层天：天顶 → 中天 → 地平线。地平线要多占一点（58% 就开始过渡），
+     否则卡片一矮，三层挤成两层，看着就是一块纯色，不像天。
+     这条抄的是 dynamic-sky：地平线附近更暖更亮（光穿过更厚的大气），
+     天顶更冷更深，三层一起插值，天空才有纵深。 */
+  background: linear-gradient(180deg,
+      var(--k-top) 0%,
+      var(--k-mid) 58%,
+      var(--k-bot) 100%);
+  /* 内圈那根 1px 是"卡边"（深卡在深底上全靠它）；外面两层是纸上的投影，
+     只给 1–2px 的硬边 + 一层很散的柔影，够"浮起来"就行，多了就成了拟物。 */
+  box-shadow: inset 0 0 0 1px var(--k-ring),
+              0 1px 2px rgba(40, 32, 20, .05),
+              0 8px 22px -14px rgba(40, 32, 20, .28);
+  border-radius: var(--radius-lg);
+
+  /* 卡内"跟着时间走的颜色"在这里接管，见上面那段说明 */
+  --tod-start: var(--k-start);
+  --tod-body:  var(--k-ink);
+  --tod-dur:   var(--k-dur);
+  --tod-end:   var(--k-end);
+  --tod-line:  var(--k-line);
+  --tod-wash:  transparent;
+}
+/* 悬停不能改 background —— 那会把整片天抹掉，变成一块纯色。
+   垫一层极淡的蒙版（深卡上偏白、浅卡上偏黑，由 sky.js 算好 --k-hover）。 */
+.entry::after {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  background: var(--k-hover);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+  pointer-events: none;
+}
+.entry:hover::after { opacity: 1; }
+.entry + .entry { margin-top: 14px; }
+
+/* 深色主题下把卡片整体压一档。
+   白天那片卡是接近纯白的蓝天，直接压在 #191B24 的深底上像开了盏灯，
+   眼睛从卡片挪到旁边会一阵发白。压亮度、降一点饱和，它还是"白天的天"，
+   但不刺眼了。★ 只换页面底色救不了这件事 —— 这是"亮块落在暗底上"的固有问题，
+   只能把亮块本身压下来。实测 .90 还是偏亮（深色下正午那几张仍像开了盏灯），
+   收到 .84 刚好：天还是白天的天，但不抢光。 */
+[data-theme="dark"] .entry { filter: brightness(.84) saturate(.95); }
+
+/* 卡里的文字都在装饰层上面。不加这句，星星会飘到字上面去 */
+.entry-head, .entry .what, .entry-meta { position: relative; z-index: 1; }
+
+/* ---------------- 天空装饰 ----------------
+   全用 CSS 画，一张图都不加载。
+
+   星星用 box-shadow 铺点：一个 2px 的元素能画几十颗，DOM 只多一个节点。
+   这招是看 CodePen 上那片纯 CSS 星野学的（原版用 Sass 随机生成几百颗、
+   还做了视差滚动）；这里只借"铺点"，而且星位是**写死**的 ——
+   每次刷新星星换位置的话，一页扫下来整片天都在跳。 */
+.sky-deco {
+  position: absolute; inset: 0; z-index: 0;
+  overflow: hidden;
+  pointer-events: none;        /* 装饰不吃点击：点哪都是点在这一行上 */
+}
+
+/* 星点铺三层，动画时长和延迟都不同 —— "闪"要错开，
+   整片一起闪就成了呼吸灯，很假。 */
+.sky-stars {
+  position: absolute; top: 0; left: 0;
+  width: 2px; height: 2px; border-radius: 50%;
+  background: transparent;
+  opacity: var(--k-stars);
+  /* 光晕。box-shadow 已经拿去做定位了，加不了第二层，所以用 filter 统一给
+     所有星点补一圈 1.5px 的柔光 —— 没有这一层，1px 的白点在深蓝底上
+     就是一个个白疙瘩，不会"闪"。 */
+  filter: drop-shadow(0 0 1.5px rgba(255,255,255,.85));
+}
+.sky-stars.s1 {
+  box-shadow:
+    34px 18px 0 0 rgba(255,255,255,.95), 118px 42px 0 0 rgba(255,255,255,.70),
+    205px 14px 0 0 rgba(255,255,255,.85), 296px 56px 0 0 rgba(255,255,255,.60),
+    382px 22px 0 0 rgba(255,255,255,.90), 470px 64px 0 0 rgba(255,255,255,.55),
+    556px 16px 0 0 rgba(255,255,255,.80), 648px 48px 0 0 rgba(255,255,255,.65),
+    740px 26px 0 0 rgba(255,255,255,.90), 828px 58px 0 0 rgba(255,255,255,.50);
+  animation: twinkle 4.2s var(--ease) infinite;
+}
+.sky-stars.s2 {
+  width: 1px; height: 1px;
+  box-shadow:
+    74px 62px 0 0 rgba(255,255,255,.60), 160px 8px 0 0 rgba(255,255,255,.75),
+    250px 70px 0 0 rgba(255,255,255,.50), 342px 34px 0 0 rgba(255,255,255,.80),
+    430px 12px 0 0 rgba(255,255,255,.55), 520px 74px 0 0 rgba(255,255,255,.70),
+    606px 38px 0 0 rgba(255,255,255,.45), 700px 6px 0 0 rgba(255,255,255,.85),
+    790px 66px 0 0 rgba(255,255,255,.60), 868px 30px 0 0 rgba(255,255,255,.70);
+  animation: twinkle 3.4s var(--ease) infinite .8s;
+}
+.sky-stars.s3 {
+  width: 3px; height: 3px;
+  box-shadow:
+    22px 76px 0 0 rgba(255,255,255,.90), 262px 6px 0 0 rgba(255,255,255,.80),
+    458px 40px 0 0 rgba(255,255,255,.70), 672px 20px 0 0 rgba(255,255,255,.85);
+  animation: twinkle 5.6s var(--ease) infinite 1.7s;
+}
+/* 0% 和 100% 都落到 0.45，不留"卡住"的那一帧 */
+@keyframes twinkle {
+  0%, 100% { opacity: calc(var(--k-stars) * .45); }
+  50%      { opacity: var(--k-stars); }
+}
+
+/* 太阳：一个亮核 + 两圈光晕。位置由 sky.js 按"那个点太阳有多高"算出来 ——
+   清晨那条的太阳贴着地平线，正午那条挂在顶上。光这一件事就够让人相信
+   "每条的天不一样"了。 */
+.sky-sun {
+  position: absolute;
+  left: var(--k-sun-x); top: var(--k-sun-y);
+  /* 100 而不是 132：卡片本身才 100 出头的高度，132 的光晕会把整张卡糊成一片，
+     看着像贴了张便签。核心只有 20px，其余全是往外淡掉的光。 */
+  width: 100px; height: 100px; margin: -50px 0 0 -50px;
+  border-radius: 50%;
+  opacity: var(--k-sun-o);
+  background: radial-gradient(circle,
+      #FFFEF8 0 14%, #FFF6D8 20%, #FFE7A6 26%,
+      rgba(255,208,110,.30) 40%, rgba(255,190,80,.09) 58%, rgba(255,190,80,0) 72%);
+  /* ★ screen 混合：光应该"提亮底下的东西"，而不是盖上去一块黄。
+     不加这句，太阳在浅蓝天上是个实心色块；加了之后它在蓝底上发白、
+     在白底上几乎化掉 —— 正好是真实太阳该有的样子。 */
+  mix-blend-mode: screen;
+  animation: sunGlow 7s var(--ease) infinite;
+}
+/* 很轻的呼吸：幅度一大就成了"喘气"，反而廉价 */
+@keyframes sunGlow {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.035); }
+}
+
+/* 月亮：不做月牙（月牙要靠"咬一口"的遮罩，小尺寸上边缘会发毛），
+   用满月 + 两颗极淡的环形山。满月搁在深蓝天上比月牙干净。 */
+.sky-moon {
+  position: absolute;
+  left: var(--k-moon-x); top: var(--k-moon-y);
+  width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  opacity: var(--k-moon-o);
+  background: radial-gradient(circle at 34% 30%, #FFFDF0 0 40%, #EFEBD8 70%, #D9D3BC 100%);
+  box-shadow: 0 0 18px rgba(246,244,228,.50), 0 0 54px rgba(198,210,255,.20);
+}
+.sky-moon::before, .sky-moon::after {
+  content: ""; position: absolute; border-radius: 50%;
+  background: rgba(146,140,118,.20);
+}
+.sky-moon::before { width: 8px; height: 8px; left: 30%; top: 46%; }
+.sky-moon::after  { width: 5px; height: 5px; left: 58%; top: 26%; }
+
+/* 窄窗里正文会一直伸到右边，太阳必须让到最右侧去。
+   卡宽 900 时太阳在 62–86% 都没事；压到 700 上下，那个位置正好是
+   "…大模型推理引擎vLLM 是什么?" 的尾巴。 */
+@media (max-width: 980px) {
+  .sky-sun { left: 90%; }
+  .sky-cloud-a { width: 172px; height: 50px; }
+}
+
+/* 云：一个胶囊 + 一道更薄的。真做成一朵一朵的云在 100px 高的卡里看不清细节，
+   薄薄两片反而更像"天"。虚化交给 filter，形状交给 border-radius。 */
+/* ★ 第一版是个"实心的胶囊 + 模糊"，截出来就是一道白杠，像谁拿橡皮擦抹了一下。
+   云没有锋利的边，所以形状得让渐变自己收掉：椭圆径向渐变到透明，
+   外面再补一点 blur。这样它才是一团，而不是一条。 */
+/* ★ 第二版仍然像"一片白斑"，因为单个椭圆哪怕渐变到透明，轮廓还是椭圆的。
+   云是由**几个球叠出来**的，所以这里用母元素 + 两个伪元素各放一个球，
+   整体 blur 9px 把接缝糊掉 —— 远看是一团，近看边缘有起伏。
+   半径都按百分比写在母元素里，云变大变小不会散架。 */
+/* ★ 第三版（2026-10-31 深夜终验时按截图调）：前两版分别像"一道白杠"和"一片白斑"，
+   这一版做两件事 —— ① 底边收得比顶边平（真实云的底面是平的，顶上才鼓包）：
+   `border-radius: 56% 56% 34% 34% / 78% 78% 26% 26%`，横向圆、纵向顶部圆底部扁；
+   ② blur 从 9px 收到 5px。9px 摊在 64px 高的云上等于把它化成雾，边界全没了；
+   5px 刚好糊掉几个球之间的接缝，又留得住起伏。 */
+.sky-cloud {
+  position: absolute;
+  border-radius: 56% 56% 34% 34% / 78% 78% 26% 26%;
+  background: linear-gradient(180deg, rgba(255,255,255,.90), rgba(255,255,255,.74));
+  filter: blur(5px);
+  opacity: var(--k-cloud);
+}
+/* 两个球在**顶上**鼓出来，不再是左右各一个（左右各一个看着像花生，
+   而且两头一样高，云的"一边高一边低"就没了）。 */
+.sky-cloud::before, .sky-cloud::after {
+  content: ""; position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,.86);
+}
+.sky-cloud::before { left: 10%; top: -52%; width: 50%; height: 96%; }
+.sky-cloud::after  { right: 14%; top: -30%; width: 38%; height: 74%; background: rgba(255,255,255,.78); }
+/* ★ 云**不能**和太阳同侧：第一版一团云压在右上的太阳上，截出来像太阳拖了个
+   白尾巴（彗星），完全不像云。现在西边（左）一团、下方一团，太阳独占右上。 */
+.sky-cloud-a {
+  left: calc(5% - var(--k-cloud-dx, 0%)); top: 6%;
+  width: 224px; height: 60px;
+}
+.sky-cloud-b {
+  left: calc(50% + var(--k-cloud-dx, 0%)); bottom: -12%;
+  width: 150px; height: 44px;
+  opacity: calc(var(--k-cloud) * .55);
+}
+
+/* —— ① 开始时间 —— */
+/* 一条左线 + 时间 + 一条右线。线从"透明"渐变到"实色"，两头自然消失，
+   不会在容器边上硬切断（硬切断看着像溢出出错）。 */
+.entry-head {
+  display: flex; align-items: center; gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.entry-rule {
+  flex: 1; height: 1px; min-width: var(--sp-4);
+  background: linear-gradient(to right, transparent, var(--tod-line));
+  transition: background 1.2s var(--ease);
+}
+/* 右边那条要反过来：靠时间那一端实、往外淡 */
+.entry-head .entry-rule:last-child {
+  background: linear-gradient(to left, transparent, var(--tod-line));
+}
+/* 这一天里最该被找到的信息，所以是整页第二大的字（只有总时长比它大）：
+   20px + 700 + 等宽 + tabular —— 数字宽度固定，竖着往下扫不会抖。
+   ★ 2026-11-01 晚：17px/600 → 20px/700。用户的原话是「时间标题必须醒目」，
+     而之前的 600 落在 Cascadia Mono 上会退回 400（这套字体只有 400/700 两档），
+     看着和正文差不多重 —— 写 700 才是真的粗。 */
+.entry-t {
+  color: var(--tod-start);
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: .5px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  white-space: nowrap;
+  transition: color 1.2s var(--ease);
+}
+
+/* —— ②.4 刻度条（2026-11-15）——
+   一整条浅槽 = 这一天（day_start → 次日同一点），实心块 = 这行真正在场的那几段。
+   为什么要它：一行写「16:35 – 18:18」会让人以为它一直占着这 103 分钟，旁边再来
+   一条「16:03 – 16:40」的，表上就成了"两件事同时进行"。可查下来真段落一秒都没撞
+   （16:38:36 结束、16:39:29 才开始）—— 错的是写法，不是记录。
+   摊在同一条轴上，零碎的自然显成几截，集中用的就是一整块。 */
+.entry-ruler {
+  position: relative; z-index: 1;
+  height: 7px; margin: 3px 0 var(--sp-3);
+  border-radius: 4px;
+  /* ★ 为什么不用 --tod-* 那几个变量（2026-11-15 实测）：
+     这套"天空"配色是跟着天色走的 —— 深色卡片上配的是暗色文字（--k-ink
+     在浅色天里是 .26 亮度），拿它画块，深底上整条看不见；换成 --tod-start
+     也一样暗。照片主题（theme=photo）又可能把底色换成任意明暗。
+     所以这里用**中性灰**：L≈0.66 落在中间，深底上比背景亮、浅底上比背景暗，
+     两套主题都保证看得见。代价是它不跟天色变，是这一页唯一"不随天变"的东西
+     —— 刻度本来就是个量尺，量尺不该随天色变颜色。 */
+  background: rgba(132, 143, 156, .10);
+  overflow: hidden;
+}
+.ruler-seg {
+  position: absolute; top: 0; bottom: 0;
+  background: #96a3b2;
+  border-radius: 2px;
+  opacity: .9;
+}
+/* 每 6 小时一道，让这条槽读起来像尺子（不然就成了进度条） */
+.ruler-tick {
+  position: absolute; top: 0; bottom: 0; width: 1px;
+  background: rgba(132, 143, 156, .30);
+}
+/* 切来切去的那种行段更实一点：这一页只有它需要被解释 */
+.entry-ruler.is-split .ruler-seg { opacity: 1; }
+.entry:hover .ruler-seg { opacity: 1; }
+
+/* —— ② 内容主体 —— */
+/* 一整块就是**一句话**，不分"程序名一行 + 具体内容一行"。
+   2026-10-31 用户的说法：「如同 md 文件修改保存后也不会出现两份」——
+   没改过 = 自动生成那句，改过 = 他写的那句，字号字色完全一样，看完只有一份。
+   允许折行：时间已经另起一行，没必要为对齐把长句截成省略号。 */
+.what {
+  color: var(--tod-body);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: var(--lh-md);
+  /* 2026-10-31 深夜用户：「内容区前面要有两格缩进」。用 text-indent 而不是
+     padding-left：缩进的是**这一段的第一行**（中文排版里"空两格"就是这个意思），
+     折行之后的第二行仍然顶格，读起来是一个自然段，不是一块被推来推去的盒子。
+     ★ 编辑时这一条不许取消：一进编辑字往左跳两格，就是"跳到另一个东西上去了"。 */
+  text-indent: 2em;
+  /* ★ 光标跟着**可点范围**走。用户已经改成"点这一行的任何位置都能改"，
+     所以整块都是文本光标 —— 光标范围、可点范围、框的范围，三样必须一致，
+     不一致就成了"看着像箭头，点下去居然能改"。 */
+  cursor: text;
+  /* 行长由 #rows 的 920px 管，这里不再单独收窄：整块撑满才谈得上"整行可点"。 */
+  border-radius: var(--radius-sm);
+  transition: color 1.2s var(--ease);
+}
+/* 内容那一截。★ 2026-11-01：不再要 margin-left —— 它前面现在是逗号
+   （「看视频，某游戏新手练级准备工作」），逗号自己带开合，
+   再加 6px 就成了" ，天国..."，逗号后面空一格，前面也空。 */
+.what-sub { opacity: .74; }
+
+/* —— ③④ 右下角：使用时长在上、结束时间在下 —— */
+/* 2026-10-31 深夜用户：「结束时间放到右下角，使用时长的下面」。
+   竖排 + 右对齐，两行都贴着右边（和上面总结区的右边界是同一条线）。 */
+.entry-meta {
+  display: flex; flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-top: var(--sp-2);
+}
+/* 结束时间退到最下面：找东西靠"几点开始"，它只是把这一段另一头封住 */
+.entry-end {
+  color: var(--tod-end);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  letter-spacing: .3px;
+  transition: color 1.2s var(--ease);
+}
+/* ---------------- 改时间 / 删这一条（2026-11-01 夜） ----------------
+
+   用户的原话：「每一条记录的右上角加上一个叉号……当鼠标指在开始时间和结束
+   时间上可以进行编辑……对于开始时间和结束时间的样式外观都保持不变」。
+
+   所以这里只有三种"新东西"：一个平时看不见的叉、一个光标形状、一个
+   只在编辑时才出现的输入框。**静止状态下的字，一个像素都没动。** */
+
+/* 开始 / 结束时间：鼠标上来才知道能点。只改指针和一层很淡的底，
+   字号、字体、字重、颜色、位置全部沿用上面那两条规则。 */
+.entry-t, .entry-end { cursor: text; }
+.entry-t:hover, .entry-end:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 4px;
+}
+
+/* 就地编辑用的输入框。
+   ★ font/color/letter-spacing 全是 inherit —— 点开的瞬间，字不会跳字号，
+     也不会从粗变细。宽度 5ch 正好是 "00:00" 的宽度（这两个元素都是等宽字体）。
+   ★ 不要 border、不要 padding：加了就会把这一行的排版推开，
+     上下两条跟着抖一下，非常显眼。 */
+.time-edit {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  width: 5ch;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  text-align: center;
+  outline: none;
+  cursor: text;
+}
+/* 打进来的时间说不通（结束早于开始 / 根本认不出）：底色换成警示色，
+   字还是原来那个字 —— 换字色反而看不清自己打了什么 */
+/* ★ 宽度要算上字距：5 个字的 "00:00" 实际占 `5ch + 4×字距`。
+   只写 5ch 的话输入框比原来的字窄 2.5px，两边的横线会各挪 1.25px ——
+   点开的瞬间整行"往里缩"一下，能看出来。两个元素的字距不一样
+   （.entry-t 是 .5px、.entry-end 是 .3px），所以分开写。 */
+.entry-t .time-edit { width: calc(5ch + 2px); }
+.entry-end .time-edit { width: calc(5ch + 1.2px); }
+
+.time-edit.is-bad { background: color-mix(in srgb, var(--warn) 30%, transparent); }
+
+/* 右上角的叉：**平时不显示**。
+   一天十几条，每条右上角都挂一个叉，扫表的时候满眼都是叉；而"删"不是
+   每天都要做的事。鼠标进到这一条才浮出来，也顺手告诉人"这一条能删"。 */
+.entry-del {
+  position: absolute; top: 6px; right: 6px; z-index: 3;
+  width: 26px; height: 26px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent;
+  border: 0; border-radius: 50%;
+  color: var(--tod-body);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.entry:hover .entry-del { opacity: .5; }
+.entry-del:hover, .entry-del:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, var(--tod-body) 18%, transparent);
+  outline: none;
+}
+/* 触屏上没有 hover：那就直接显示（不然那个叉永远出不来） */
+@media (hover: none) {
+  .entry-del { opacity: .5; }
+}
+
+/* 使用时长：一个色相与开始时间拉开，一眼分得开"这是几点"和"这有多久"。
+   不再需要 margin-left: auto —— 竖排下由 align-items: flex-end 推到右边。 */
+.entry-dur {
+  color: var(--tod-dur);
+  /* ★ 这里**不用**等宽字：等宽字里的中文占两个西文宽，"1 小时 13 分"
+     会被撑成"1　　小时　　13　　分"，中间能塞进一辆车。
+     数字对齐靠 tabular-nums，不靠等宽字体。
+     ★ 2026-11-01 晚：12px → 16px/700。它是"这一条占了你多久"的答案，
+       之前比正文还小一号，扫一列下去最先看不见的就是它。 */
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  white-space: nowrap;      /* 「12 分」不许被挤成两行 */
+  transition: color 1.2s var(--ease);
+}
+/* 还在采集的那一段：跟着开始时间的颜色，轻轻呼吸。不再用「结束 —」占位 */
+.entry-live {
+  font-size: var(--fs-xs); color: var(--tod-start);
+  border: 1px solid currentColor; border-radius: var(--radius-xs);
+  padding: 0 var(--sp-1); line-height: 15px;
+  opacity: .85;
+  animation: breathe 2s var(--ease) infinite;
+}
+
+/* —— 正在编辑 —— */
+
+/* 正在编辑：整句原地变成输入区。字号、字体、位置全不动，只垫一层凹陷的底
+   （比"高亮"安静，像一张纸压在下面）。这不是"已编辑"标记 ——
+   保存后底子立刻消失，改完的和自动生成的完全一样。 */
+.what.is-editing {
+  /* ★ 编辑底色不能用 --bg-sunk：卡片可能是一片亮蓝的天，一块深灰底压上去
+     像贴了张黑纸。改成"从这条自己的字色里取 10%" —— 深卡上是一层淡白、
+     浅卡上是一层淡黑，两种天都自然。
+     ★★ 2026-11-01 晚：这里从 `background:` 改成 `background-color:`。
+       简写会把 photo 主题给 .what 的那一层"左侧局部底"（background-image）
+       一起清掉 —— 一进编辑字就重新糊在照片上，而且只在时光集这一套里坏。 */
+  background-color: color-mix(in oklab, var(--k-ink) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k-ink) 20%, transparent);
+  padding: 2px 6px;
+  margin: -2px -6px;          /* 底色往两边各探 6px，字的位置一像素都不动 */
+  outline: none;
+  cursor: text;
+  /* 第一行那两格缩进**不变**：一进编辑字往左跳，就是"跳到另一个东西上去了"。
+     编辑时只放开折行（长句改到一半看不见自己在打什么最难受）。 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* 整条在编辑：不许改 background（会把天抹掉），改描一圈亮边 */
+.entry.is-editing { box-shadow: inset 0 0 0 1px var(--k-line); }
+
+/* 这一行一个字都没有时给个灰提示，否则只有一个光标，不知道能输什么
+   ★ 2026-11-01：编辑目标是 .what-line（文字那一层），所以属性也挂在它身上。
+     两条选择器都留着：.what-line 是现在的结构，裸的 .what 是兜底。 */
+.what.is-editing .what-line[data-placeholder]:empty::before,
+.what.is-editing[data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: color-mix(in oklab, var(--k-ink) 52%, transparent);
+}
+
+/* 没存上：橙一下就走，不弹窗打断。原因挂在悬停里
+   （2026-11-02 深夜删掉了一条：`.sum-word.note-failed` —— 总结那个框没了） */
+.entry.note-failed .what { color: var(--warn); }
+
+/* —— 顶部：总结区 —— */
+/* 2026-11-02 深夜（第十五轮）：这块从"一个面板"改成了**两张卡**
+   （日记一张、＋新增一条一张，见 app.js 的 paintSummary）。
+   所以 .summary 自己不再有底色、不再有边框，只负责版心和两张卡的间距 ——
+   "有面"这件事交给 .sumcard。
+
+   ★ 左右内边距归零：卡片的边要和下面那些记录卡在同一条竖线上
+     （记录卡是 max-width: col-w + margin auto，自己不缩进）。以前这里有
+     sp-3 的内边距，是因为它自己就是那块面板；现在它只是容器。 */
+.summary {
+  max-width: var(--col-w);
+  margin-inline: auto;
+  padding: var(--sp-4) 0 var(--sp-5);
+  /* 一点极淡的光，从左上方打下来，颜色就是现在的时段色。
+     只在标题块里铺，不铺到整页 —— 整页染色会让正文的对比度跟着变。 */
+  background: radial-gradient(120% 100% at 0% 0%, var(--tod-glow), transparent 62%);
+  display: flex; flex-direction: column; gap: var(--sp-4);
+}
+
+/* —— 两张卡共同的部分 ——
+   卡片要"有面"，原因和上一版总结区一样：照片主题下背景是一张照片，
+   文字压在哪块云上全看运气。区别是现在**每张卡自己有一张照片**
+   （照片主题下，见下面 ④ 那一段；别的主题就是一块普通的底）。
+
+   ★ isolation + 负 z-index 的两个伪元素：照片在最底、纱在照片上面、
+     内容在最上面，三层都在卡片自己的层里，不会跑到别的东西后面去。 */
+.sumcard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;            /* 照片和圆角都得裁在卡片里 */
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4) var(--sp-5);
+  background: color-mix(in oklab, var(--text) 4%, var(--bg));
+  border: 1px solid color-mix(in oklab, var(--text) 12%, transparent);
+}
+
+/* 第二张卡（＋ 新增一条）：它是**动作**，不是内容，所以矮一档。
+   高度就是那行按钮的高度 —— 点开那张表时，表在它里面展开，框跟着长。 */
+.sumcard.is-add { padding: var(--sp-2) var(--sp-3); }
+.sumcard.is-add .addrow { margin-top: 0; }
+
+/* 时段标签：一个色点 + 「黄昏 · 18:42」。
+   它是这一页配色的出处 —— 没有它，颜色变了也没人知道为什么。
+   ★ 2026-11-02 深夜（第十六轮）：它原来站在「总结」那一行的右端，用户把左边
+     （「总结」+「这天一共记了 10 小时 20 分」）圈掉了，它挪到日记标题那行
+     （.diary-head，也是 flex）—— 位置几乎没动，还是卡片的右上角。 */
+.tod-chip {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  font-size: var(--fs-xs); color: var(--tod-end);
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  letter-spacing: .3px;
+  transition: color 1.2s var(--ease);
+}
+.tod-chip::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--tod-start);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tod-start) 16%, transparent);
+}
+/* ★ 2026-11-02 夜：这里原来有 .sum-top（「主要花在哪」那一串）和 .sum-note
+   （「有些时段几个程序同时开着」那句解释）。用户说「取消这里的文字」，
+   连同它的样式一起删了 —— 留着两套没人用的规则，下次改版会以为它们还在生效。 */
+
+/* ★ 2026-11-02 深夜（第十六轮）：这里原来还有 `.sum-head`（卡片顶行）、
+   `.sum-line` / `.sum-k` / `.sum-v` / `.sum-n` / `.sum-u`（「这天一共记了
+   10 小时 20 分」那一整串）。用户拿红框把左上角圈掉了 ——
+   「去掉左上角的总结」—— 那两样一个元素都不剩，样式也一起删。
+   ★ 顺带没了的是页面上的「今天一共记了多久」：它和「总结」在同一个红框里，
+     不是漏删。要放回来的话，合理的位置是顶栏日期旁边（那才是一页的脑袋），
+     别再加回卡片里 —— 这一轮删它就是为了让卡片只剩"日记"一件事。 */
+
+/* ★ 2026-11-02 深夜（第十五轮）：这里原来有一整套 `.sumbox`（「一句话总结」
+   那个虚线框）+ `.sumbox-k`（框左上角的小标签）+ `.sum-word`（框里那行字，
+   带灰占位和编辑态）。用户把那个框圈掉了，所以连样式一起删 ——
+   留着没人用的规则，下次改版会以为它们还在生效（上一轮删 .sum-top 也是这个道理）。
+
+   那一句话的数据还在（`data/notes/<日期>.json` 里的 `__summary__`），
+   写日记时照样原样放在最前面 —— 只是页面上不再有地方能改它。
+   想加回来：把 .sumbox 这一套恢复，再在 paintSummary 里接回 paintSumWord/editSummary。 */
+
+/* —— 总结卡底部那行「＋ 新增一条」——
+   2026-11-01 深夜用户：「这个新增太小了，我都没看见，在下面单独开一行写个明显的新增」。
+   第一版是个 22px 的小胶囊，靠 right/bottom 绝对定位塞在卡片右下角。我当时的理由是
+   "它是备用出口，摆最显眼的地方反而抢戏"—— 结果他压根没看见，等于没做。
+   **看不见的入口就是没有入口**，这是这一轮唯一要记住的一句。
+
+   现在是卡片底部**单独一行**：占满版心宽、40px 高、虚线框 + 时段色。
+   用虚线和补记那张表是同一套语言（"点开才会变成一条记录"），
+   用时段色是因为它属于"这一天"的东西，不抢主按钮的 accent。 */
+.addrow {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 40px;
+  margin-top: var(--sp-4);
+  border: 1px dashed color-mix(in oklab, var(--tod-start) 46%, transparent);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in oklab, var(--tod-start) 8%, transparent);
+  color: var(--tod-start);
+  font-family: inherit; font-size: var(--fs-md); line-height: 1;
+  letter-spacing: .5px;
+  cursor: pointer;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease),
+              color .18s var(--ease);
+}
+.addrow:hover {
+  background-color: color-mix(in oklab, var(--tod-start) 15%, transparent);
+  border-color: color-mix(in oklab, var(--tod-start) 72%, transparent);
+}
+.addrow:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+/* 表开着的时候藏起来（openAdd 加的类）。
+   ★ 不能用 `hidden` 属性：这个元素是 display:flex，属性自带的 display:none
+     会被它压过去，藏不掉（项目里也没有全局的 [hidden] 规则）。 */
+.addrow.is-hidden { display: none; }
+
+/* —— 日记：机器写的那一篇 ——
+   2026-11-02 用户：不要"把一天时间排列"的摘要，要「真的像日记一样的语言文字」。
+   所以它不是列表、不是标签，是一段**文章**：一个标题 + 两三段带首行缩进的中文。
+
+   排版用"信纸"的语言，而不是"卡片"的语言：
+     · 首行缩进两格（和记录卡片的正文同一个规矩）
+     · 行高 1.9：整段话是要"读"的，不是扫一眼的数字
+
+   ★ 2026-11-02 深夜（第十六轮）：这一块现在是**整张卡片**了 ——
+     上面那行「总结」和「这天一共记了多久」被用户圈掉之后，卡片里只剩日记，
+     所以原来那条"和总结分家"的细横线、还有躲开总结区的上边距，都不需要了。 */
+.diary-head {
+  display: flex; align-items: center; gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.diary-k {
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+  letter-spacing: .5px;
+}
+/* ★ 2026-11-03 晚（第十九轮）：标题行右端那颗「写日记」—— 用户点名要的。
+   他画的红框压在**标题那一行**的右端：「加一个框，一个写日记的按钮，按了之后
+   就会自动根据当天的日程写出一份日记，替换之前原本的日记」。
+
+   ★ 第十六轮这颗按钮被删过一次（那时候它是"写/重写"两段式）；这次回来的是
+     **点一次就写**的版本，见 app.js 的 writeDiary。所以这里没有确认态、
+     没有 is-busy 那一套，只有"正在写…"期间 disabled。
+
+   ★ 为什么做成小胶囊而不是纯文字（像 .diary-more 那样）：一圈细边是最轻的
+     "这里可以点"，又不会像实心按钮那样把标题的视线抢走。尺寸压在 --fs-xs。
+
+   ★ 位置靠 .diary-trow 这一行（flex）摆，不是自己 margin-left: auto ——
+     它要和标题一起在垂直方向居中；自己飘的话标题折成两行就歪了。 */
+.diary-trow {
+  margin-top: var(--sp-3);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.diary-trow.is-empty { margin-top: 0; align-items: flex-start; }
+.diary-trow.is-empty .diary-empty { margin-top: var(--sp-2); flex: 1 1 auto; min-width: 0; }
+/* 空态那行：文字是 14px/1.7（行盒 22px），按钮 27px —— 两个上边距差 3px 就能
+   让它们的中线对齐（实测差 4.5 → 0 附近）。文字折成两行时按钮留在第一行上，
+   不跟着往下掉（那就是"跟在最后一个字后面"了，看着像句尾的按钮）。 */
+.diary-trow.is-empty .diary-write { margin-top: calc(var(--sp-2) - 3px); }
+.diary-write {
+  flex: 0 0 auto;
+  padding: 3px 11px;
+  border: 1px solid color-mix(in oklab, var(--text) 16%, transparent);
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--text) 5%, transparent);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  letter-spacing: .3px;
+  cursor: pointer;
+  transition: background-color .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease);
+}
+.diary-write:hover {
+  background-color: color-mix(in oklab, var(--text) 11%, transparent);
+  border-color: color-mix(in oklab, var(--text) 28%, transparent);
+  color: var(--text);
+}
+.diary-write:disabled { opacity: .55; cursor: default; }
+
+/* 标题：字号不越级（--fs-lg 只给卡片的开始时间），靠**字重**和正文分开 */
+.diary-t {
+  /* ★ 上面那 20px 的上边距移到了 .diary-trow 身上（标题和按钮同处一个 flex 行，
+     边距留在这里会让按钮的垂直居中对不齐）。 */
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+  letter-spacing: .2px;
+}
+.diary-text {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-md);
+  line-height: 1.9;
+  color: var(--text);
+  /* ★★ 2026-11-03 中午（第十七轮）：缩进从「首行缩两格」改成「整块缩两格」。
+     原来靠 `<p>` 的 `text-indent: 2em`：**只有第一行**缩，折行之后的行回到
+     最左边 —— 用户指着最后那截「了」说"太靠前了"。改成整块 padding 之后，
+     每一行（折行的、最后一截）都从同一个位置起，左边一条竖线。
+     ★ 下面这个 padding 现在只服务**没有纸底**的那两套配色
+       （浅色 / 深色，正文是纯文字）。照片主题会被
+       `html[data-theme="photo"] .summary .diary-text` 整条盖掉 ——
+       那边是「一整块纸」，padding 10px 14px、左右由 margin 摆位。 */
+  padding: 0 14px 0 2em;
+  /* ★ 2026-11-02 深夜：这一块现在**可以点开改**（见 app.js 的 editDiary）。
+     光标跟着可点范围走 —— 和记录行同一条规矩：看着能改的地方就是能改的。
+     只给正文，不给标题：标题是机器起的名字，这一轮不动它。 */
+  cursor: text;
+  border-radius: var(--radius-sm);
+}
+/* 整篇在 app.js 里已经接成一串（一行写满才折行），这里只剩一个 <p>。
+   ★ text-indent 必须归零：缩进已经由上面 .diary-text 的 padding 统一给了，
+     留着它第一行会缩成四格。 */
+.diary-text p { margin: 0; text-indent: 0; }
+/* 长文先收六行：400 字 ≈ 八行，全摊开会把下面的记录顶出屏幕
+   （上一轮总结卡长高 60px，第一张卡片就被挤出视口了）。
+   ★ 用 max-height 不用 -webkit-line-clamp：正文是几行文字，line-clamp 在
+     "整段自动折行"的结构上本来就不生效 —— 第一版就是"该收没收"。
+   ★ 底下压一层渐隐：不然被切断的那一行会像是字写坏了。
+   ★ 2026-11-03 下午：兜底的高度要把**纸自己的上下 padding** 算进去
+     （照片主题下是 10px，别的主题是 0）。box-sizing 是 border-box，
+     max-height 包含 padding —— 不加上这 20px，六行会被切成五行半。
+     所以 padding 由一个变量给：`--diary-pad-y`，两边一处改、两处对。 */
+.diary-text.is-clamped {
+  max-height: calc(6 * 1.9em + var(--diary-pad-y, 0px) * 2);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 76%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 76%, transparent 100%);
+}
+/* —— 日记正在改（2026-11-02 深夜加的）——
+   两条规则和上面那条 .is-clamped 权重一样（都是两个类），
+   **必须写在它后面**才盖得住：编辑的时候要放开六行高度和底下那层渐隐，
+   否则改到第五行字就淡没了，改到第七行连光标都看不见。
+
+   底色：时光集下就是那块米色护眼底（见下面 photo 那一段）。
+   别的主题里是"从这条自己的字色里取一点"—— 和记录行的编辑态同一配方，
+   因为在照片以外的地方没有"米色纸"这个东西，垫一块米色反而突兀。 */
+.diary-text.is-editing {
+  max-height: none;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  white-space: pre-wrap;      /* 打字时换的行要真的换行，不能挤成一行 */
+  overflow-wrap: anywhere;
+  outline: none;
+  cursor: text;
+  /* 编辑态得看得出来"在这里打字"：垫一层淡底 + 一圈细边。
+     左右各 10px 的 padding 用负 margin 抵掉，**字的位置一像素都不动**
+     （一进编辑字往右跳，就是"跳到另一个东西上去了"）。
+     ★ 2026-11-03 中午：左边那句"整块缩两格"（.diary-text 的 padding-left: 2em）
+       在编辑时也得保留，否则一点开字就往左跳两格。所以左 padding 写成
+       `2em + 10px`、负 margin 还是 -10px —— 字还在 2em 那个位置。 */
+  background-color: color-mix(in oklab, var(--text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 14%, transparent);
+  padding: 6px 10px 6px calc(2em + 10px);
+  margin: var(--sp-2) -10px 0;
+}
+.diary-more {
+  margin-top: var(--sp-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-mute);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.diary-more:hover { color: var(--text); }
+/* 小字：什么时候写的、自动还是我点的。faint 在两套主题下都淡到看不见，
+   所以用 mute（这条规矩第八层定过）。 */
+.diary-meta {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+}
+.diary-empty {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  color: var(--text-mute);
+}
+/* 正在写 / 出错的那一行。放在正文下面，不替换正文 */
+.diary-state {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  color: var(--text-mute);
+}
+.diary-state.is-err { color: var(--warn); }
+/* 「昨天的日记写好了 →」：一条能走过去的线，长得像链接但按的是按钮 */
+.diary-prev {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.diary-prev:hover { text-decoration-style: solid; }
+
+/* —— 补一条：开始/结束/内容 ——
+   三样东西排成一张小表，贴在总结卡下面。虚线框 + 透明的底：
+   它**还不是一张卡片**，写明白了才排到下面去（由服务端按开始时间重排）。
+   底色不用 --bg-sunk：那个令牌是"比底深一档的颜色"，压在别的底色上会像
+   贴了块糖纸（曾经的亮绿配色就栽在这儿）。从当前字色里取 5% —— 
+   深底上是淡淡一层白，浅底上是淡淡一层黑。 */
+.addform {
+  max-width: var(--col-w);
+  margin: -6px auto var(--sp-4);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  border: 1px dashed color-mix(in oklab, currentColor 26%, transparent);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in oklab, currentColor 5%, transparent);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+}
+.addform-row { display: flex; align-items: center; gap: var(--sp-2); }
+.addform-dash { color: var(--text-mute); font-family: var(--font-mono); }
+/* 时间框照着**卡片上那个时间**长的：等宽、粗、跟时段色 ——
+   填的时候就能看出"它排下去会是什么样"，不用先存再看。
+   ★ 宽度不能只写 5ch：那是"内容区"的宽，里面还有左右各 6px 的 padding，
+     再加上 0.5px 的字距（5 个字多 2.5px），还有左右各 1px 的边框。
+     只写 5ch 实测内容区只剩 33px，「12:00」被挤成「!:00」（第一版截图就是这样）。
+     5ch + 12(padding) + 2(border) + 3(字距) = 5ch + 17px 才对得上。 */
+.addtime {
+  width: calc(5ch + 17px);
+  padding: 3px 6px;
+  border: 1px solid color-mix(in oklab, currentColor 20%, transparent);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--tod-start);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.addtime::placeholder {
+  color: var(--text-mute);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.addtext {
+  width: 100%;
+  padding: 4px 2px 6px;
+  border: 0; border-bottom: 1px dashed color-mix(in oklab, currentColor 26%, transparent);
+  background: none;
+  color: var(--tod-body);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  outline: none;
+}
+.addtext::placeholder { color: var(--text-mute); }
+.addtime:focus, .addtext:focus {
+  border-color: color-mix(in oklab, var(--tod-start) 70%, transparent);
+}
+/* 说不通的那一格：橙一下，别收表（人还在写，收掉等于把他打的话扔了） */
+.addtime.is-bad, .addtext.is-bad {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.addform-hint {
+  margin-left: auto;
+  color: var(--text-mute);
+  font-size: var(--fs-sm);
+}
+/* 照片主题下这一块必须也有"面"：照片当底时，光靠一层 5% 的白几乎看不见，
+   字就直接压在云上了 —— 和总结卡不是同一个层次的东西。
+   跟总结卡用同一块玻璃，只把实线边换成虚线：一眼看出"这还不是一条记录"。 */
+html[data-theme="photo"] .addform {
+  border-color: rgba(190, 205, 232, .42);
+  background: linear-gradient(180deg, var(--glass-panel) 0, var(--glass-panel-2) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(110%) brightness(.76);
+  backdrop-filter: blur(18px) saturate(110%) brightness(.76);
+}
+html[data-theme="photo"] .addform-hint { color: rgba(224, 236, 252, .66); }
+
+/* ★ 2026-11-02 深夜：补记那张表从"总结卡下面单独一块"搬进了**第二张卡里面**
+   （用户要「新增一条」和日记分成两个框）。所以它自己不要再画框 ——
+   卡已经是框了，里面再套一圈虚线就成了"框里套框"。
+   上边距也归零：它一出来就是这张卡的内容，不是卡外的浮动块。 */
+.sumcard .addform {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+}
+html[data-theme="photo"] .sumcard .addform {
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 刚补上的那一条：轻轻扩一圈就散，让人看见"它排到这儿了" */
+.entry.is-new { animation: newring 1.6s var(--ease) 1; }
+@keyframes newring {
+  from { box-shadow: inset 0 0 0 1px var(--k-ring),
+                     0 0 0 0 color-mix(in srgb, var(--tod-start) 62%, transparent); }
+  to   { box-shadow: inset 0 0 0 1px var(--k-ring),
+                     0 0 0 14px transparent; }
+}
+
+/* —— 按住一张卡片拖到另一张上：合并 ——
+   2026-11-02 用户要的新交互，逻辑在 app.js 那一段。
+   拖动时：被拖的那张淡下去（它已经不是重点了），落点那张描一圈时段色、
+   顶上挂一个"松手，并进这一条"。
+   ★ 描边不用 outline 用 box-shadow：卡片有 overflow:hidden + 圆角，
+     outline 会贴在外面成个直角框，跟圆角打架。 */
+.entry.is-dragging {
+  opacity: .42;
+  transition: none;              /* 跟着指针走，别慢半拍 */
+}
+.entry.is-drop {
+  box-shadow: inset 0 0 0 2px var(--tod-start),
+              0 10px 26px -12px rgba(0, 0, 0, .5);
+}
+.entry.is-drop::after { opacity: 1; }
+.drop-hint {
+  /* 靠左上角，不居中：卡片顶上的正中间就是开始时间，标签摆那儿会把它盖住
+     （第一版就是居中的，截图里落点那张的开始时间直接被挡没了）。 */
+  position: absolute; left: 10px; top: 8px;
+  z-index: 4;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--tod-start);
+  color: #10161f;               /* 卡片的天总是浅色的，这里的字固定用深色 */
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  pointer-events: none;         /* 别挡住命中判定 */
+}
+/* 拖的过程中整页都是"抓着"的手型 —— 指针回到箭头会让人以为已经松手了 */
+body.is-dragging,
+body.is-dragging .entry,
+body.is-dragging .entry * { cursor: grabbing !important; }
+body.is-dragging { user-select: none; -webkit-user-select: none; }
+
+/* 进行中：时间旁边一个小标，一点轻柔的呼吸（见 .entry-live） */
+/* 光晕跟着**时段色**推，不是写死的绿色：凌晨那几段和白天那几段长得该不一样 */
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tod-start) 45%, transparent); }
+  50%      { box-shadow: 0 0 0 5px transparent; }
+}
+
+
+/* —— 空状态 —— */
+.empty {
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--sp-2); padding: 72px var(--sp-5);
+  color: var(--text-mute);
+}
+.empty-ico { color: var(--text-faint); }
+.empty-t { font-size: var(--fs-base); color: var(--text-dim); }
+.empty-s { font-size: var(--fs-sm); color: var(--text-mute); max-width: 320px; text-align: center; }
+
+/* —— 全天挂着 —— */
+.allday {
+  margin-top: var(--sp-4); padding: var(--sp-3);
+  max-width: var(--col-w); margin-inline: auto;   /* 跟上面两块同一条版心 */
+  background: var(--bg-card);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+}
+.allday .k {
+  font-size: var(--fs-xs); color: var(--text-mute); letter-spacing: .4px;
+  padding-right: var(--sp-3); border-right: 1px solid var(--line-soft);
+}
+.allday .v { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
+.allday-name { font-size: var(--fs-sm); color: var(--text-dim); }
+.allday .r {
+  font-size: var(--fs-xs); color: var(--text-mute);
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+}
+
+/* ================= 搜索页：方块图（2026-11-08） =================
+
+   一件事：**方块面积 = 秒数**。位置由 d3-hierarchy 算（见 app.js 里 SearchPage
+   那段注释），这里只管长相。几处硬要求：
+
+   · 块的颜色只跟程序名有关（色相由 JS 写进 --tm-h），比例、明度、字色按主题走
+     —— 所以同一个程序在深色和浅色下都认得出是同一块，只是深浅不同。
+   · 块里的小字必须能被裁掉（overflow:hidden），否则 20 像素宽的块会
+     撑出一行跑出去的字，整张图立刻变脏。
+   · 天的框用"很淡的底 + 一圈内描边"，不抢里面那些真彩色的块。 */
+
+/* 顶栏：切到搜索页时收日期条、露「搜索」（和设置页 .setbar 同一种做法） */
+.srchbar { display: none; align-items: center; gap: var(--sp-2); min-width: 0; }
+.topbar-inner.is-search .srchbar { display: flex; }
+.topbar-inner.is-search .datebar { display: none; }
+
+#page-search { padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+/* ★ 2026-11-08：这一页改成 flex 撑满可视高度，图例才不会被挤出屏幕。
+   原来给图写死 min(70vh, 760px)，摘要（有手记时多一行、有重叠日再多一行）
+   和图例（行数跟着程序个数走）一长，底部那行就被截掉半行 —— 截图上看过。
+   现在：图吃剩下的高度，摘要和图例按内容占。 */
+/* ★★ 2026-11-08 第二次修：flex 换成 grid。
+   原因（1400×980 实测，最后一行图例总被窗口下边缘切掉半行）：
+     flex 里地图是 `flex: 1 1 0` —— basis 是 0 就意味着"没有可让出去的尺寸"，
+     grow 把剩余空间全吃了，图例后来换行、变高，地图也**缩不回来**，
+     整个页面就这么溢出视口 21px。改 basis 也没用（内容高度算出来是 0）。
+   grid 的 `1fr` 行才是"剩下的都归你，但别人要用你得让"：
+     摘要多一行、图例从一行变两行，地图自动变矮，永远不溢出。
+   第三行 minmax(180px, 1fr)：窗口再矮也给图留 180px，不至于压成一条缝。 */
+#page-search.active {
+  display: grid;
+  /* bar / 摘要 / 图例 / 地图（图例在图上面，见 index.html 里的注释） */
+  grid-template-rows: auto auto auto minmax(180px, 1fr);
+}
+#page-search .srch-bar,
+#page-search #srchSum,
+#page-search .srch-legend { flex: none; }
+#page-search .srch-map {
+  height: auto;
+  min-height: 0;
+}
+
+.srch-bar {
+  display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+.srch-field { display: flex; align-items: center; gap: 6px; }
+.srch-cap { font-size: var(--fs-sm); color: var(--text-mute); }
+.srch-input {
+  height: 30px; padding: 0 var(--sp-2);
+  background: var(--bg-sunk); border: 1px solid var(--line);
+  border-radius: var(--radius); color: var(--text);
+  font-family: inherit; font-size: var(--fs-sm);
+  color-scheme: dark;      /* 日期控件自带的日历小图标：深底要它反过来画 */
+}
+[data-theme="light"] .srch-input { color-scheme: light; }
+.srch-input:focus { outline: none; border-color: var(--accent); }
+.srch-arrow { color: var(--text-faint); }
+.srch-sep { width: 1px; height: 16px; background: var(--line); margin: 0 var(--sp-1); }
+
+/* 两种看法：「按程序」/「按名字」（2026-11-09）。
+   只有两个选项，所以不做下拉框 —— 下拉还得点一下才看得见有什么。
+   选中的那个实心，另一个只是文字：一眼知道自己在哪种看法里。 */
+.srch-mode {
+  display: flex; align-items: center; gap: 2px;
+  padding: 2px;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.srch-tab {
+  height: 24px; padding: 0 10px;
+  border: 0; background: none;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--text-mute);
+  font-family: inherit; font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.srch-tab:hover { color: var(--text); }
+.srch-tab.is-on {
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+}
+/* 名字输入框：比日期框宽一点（要打得下「某某视频站」这种词）。
+   宽度写死不跟着内容长 —— 一长就把后面的日期挤到第二行去。 */
+.srch-q {
+  width: 190px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.srch-q::-webkit-search-cancel-button { cursor: pointer; }
+/* 占位文字要能读出来。默认那层灰在照片背景上几乎看不见（2026-11-09 截图
+   里那个框看着像空的），所以写一个明确的颜色，别用浏览器默认。 */
+.srch-q::placeholder { color: var(--text-mute); opacity: 1; }
+/* 空态里那句说明 + 一个按钮（"看最近 90 天"）。原来是纯 <p>，
+   现在按名字查不到时要给下一步，所以是一个小方块，里面的 <p> 去掉默认外边距。 */
+.srch-empty p { margin: 0; }
+.srch-empty .ghostbtn { margin-top: var(--sp-3); }
+.srch-empty-hint { margin-top: var(--sp-2) !important; opacity: .75; }
+
+.srch-sum {
+  display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+.srch-sum-main { font-size: var(--fs-md); color: var(--text); }
+.srch-sum-bit { font-size: var(--fs-sm); color: var(--text-mute); }
+/* 手记那一条：单独占一行、不参与上面的 flex 排布。
+   它说的是"图里没什么"，和上面"图里有什么"是两件事，挤一行会读不出来。
+   flex-basis:100% 就是强行换行 —— 不用再包一层容器。 */
+.srch-sum-note {
+  flex: 0 0 100%;
+  font-size: var(--fs-sm);
+  color: var(--text-mute);
+  opacity: .82;
+  margin-top: 2px;
+}
+/* 提示而不是错误：那几天的数确实偏大，但它是历史数据的样子，不是算错了 */
+.srch-sum-warn { font-size: var(--fs-sm); color: var(--warn); }
+
+.srch-map {
+  position: relative;
+  height: min(70vh, 760px);
+  min-height: 300px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-sunk);
+  overflow: hidden;
+  transition: opacity var(--dur) var(--ease);
+}
+.srch-map.is-busy { opacity: .5; }
+/* 没有记录时别留一块 70vh 的玻璃板：那会在照片中间开一扇"什么都没写"的窗，
+   看着像加载失败。空态就收成一张小纸条。 */
+.srch-map.is-empty {
+  height: auto; min-height: 0;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--sp-6) 0;
+}
+.tm-layer { position: absolute; inset: 0; }
+
+/* 2026-11-08：`.tm-day` / `.tm-day-cap`（天框和日期标题）连同主题里那两个
+   变量一起删掉了 —— 整段时间现在是一张图，不再按天切框。
+   留着不报错，只是死代码；下次有人看到会以为"天这一层还在"。 */
+
+.tm-cell {
+  position: absolute;
+  border-radius: 3px;
+  /* 面积代表时长，颜色只用来区分是谁 —— 色相 --tm-h 由 JS 按程序名算。
+     --tm-shade 是一个亮度微调（可为负）：整张图只有一种颜色的时候
+     （「按名字」看，一块一天），相邻两块同一个色就分不清边界了，
+     靠这个错开。★ 用 calc 加在主题自己的 --tm-l 上，不写死亮度 ——
+     深色、浅色、时光集三套主题的底色差得很远（.46 / .84 / .50）。 */
+  background: oklch(calc(var(--tm-l) + var(--tm-shade, 0)) var(--tm-c) var(--tm-h, 220) / var(--tm-a, 1));
+  color: var(--tm-ink);
+  overflow: hidden;
+  padding: 3px 5px;
+  display: flex; flex-direction: column;
+  /* 一圈很淡的内描边：两块颜色靠近时（两个程序撞在同一段色相上）
+     只靠 2px 的缝分不清，加一圈边才看得出这是两块。 */
+  box-shadow: inset 0 0 0 1px var(--tm-edge);
+  transition: filter var(--dur) var(--ease);
+}
+.tm-cell:hover { filter: brightness(1.28) saturate(1.15); }
+.tm-cell-name {
+  font-size: 11px; line-height: 1.2; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tm-cell-dur { font-size: 10px; line-height: 1.3; opacity: .72; white-space: nowrap; }
+
+.srch-legend {
+  display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4);
+  margin: var(--sp-3) 0 var(--sp-3);
+}
+/* 「按名字」那种看法不用图例。★ 不能 display:none：这一格是 #page-search 栅格
+   的第 3 行，元素不参与布局之后地图会掉进 `auto` 那一行，高度算出 0 ——
+   整张图看不见（2026-11-09 实测，截图里就是一片背景照片）。
+   留着盒子、只把内外边距和高度清零，行的位置就还在。 */
+.srch-legend.is-gone { margin: 0; height: 0; overflow: hidden; }
+.lg-item { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-dim); }
+.lg-dot {
+  width: 10px; height: 10px; border-radius: 3px; flex: none;
+  background: oklch(var(--tm-l) var(--tm-c) var(--tm-h, 220) / var(--tm-a, 1));
+}
+.lg-name { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-val { color: var(--text); }
+.lg-pct { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.lg-more { flex-basis: 100%; font-size: var(--fs-sm); color: var(--text-faint); }
+/* 空态那句话。★ 它压在照片上，光靠 --text-mute 根本读不出来 ——
+   给一层实色卡片垫着（和弹窗一个色），才像"一句话"，不像图片上的一块脏。 */
+.srch-empty {
+  max-width: 480px; margin-inline: auto;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--text-dim); font-size: var(--fs-sm); text-align: center;
+}
+
+/* ================= 设置页 ================= */
+
+#page-settings { padding: var(--sp-5) var(--sp-5) var(--sp-6); }
+/* 设置页别铺满整个窗口：宽屏下卡片被拉太开，值会跑到很远的地方，
+   说明文字又被挤成一条细线。820 是"一行能读完一句话"的上限。 */
+#settingsBody { max-width: 820px; margin-inline: auto; }
+
+/* ---- 顶栏：记录页放日期条，设置页放「设置」 ----
+   两页共用一条顶栏。日期条摆在设置页上，会让人以为改设置还要挑哪一天。 */
+.setbar { display: none; align-items: center; gap: var(--sp-2); min-width: 0; }
+.topbar-inner.is-settings .setbar { display: flex; }
+.topbar-inner.is-settings .datebar { display: none; }
+.setbar-ico { display: flex; color: var(--accent); }
+.setbar-title { font-size: var(--fs-md); color: var(--text); letter-spacing: .5px; }
+.setbar-hint { font-size: var(--fs-sm); color: var(--text-mute); margin-left: var(--sp-1); }
+
+/* 「展开说明」只在设置页出现：它管的是设置页里的那些「?」 */
+#setMoreBtn { display: none; }
+/* 「英文名 N」只在记录页出现（2026-12-12）：它说的是"这一天的表格"，
+   摆在设置页/搜索页上会让人以为那两个页面也有名字要改。
+   ★ [hidden] 那一行必须写：哪天哪位给 .ghostbtn 加了 display，
+     `hidden` 属性就会被顶掉，这颗按钮会在"没有英文名"的日子也挂在顶栏上。 */
+#nameBtn[hidden] { display: none; }
+.topbar-inner.is-settings #nameBtn,
+.topbar-inner.is-search #nameBtn { display: none; }
+/* ★ 2026-11-13（用户发截图）：字在按钮框里偏上，看着"没坐正"。
+   原因是这里只写了 display，没写 align-items —— flex 容器默认 stretch，
+   文字被拉满 30px 高再按基线排，就贴在框顶。旁边的刷新按钮（.iconbtn）
+   写了 align-items: center，所以它一直是对的，两个按钮并排一对比就露馅。
+   ★ 别改 height / padding 去"凑"：那会把框本身顶偏（实测框是 11..41，
+     上下各 11px，本来就是正的），错的只有里面的字。 */
+.topbar-inner.is-settings #setMoreBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- 卡片 ---- */
+.setcard {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--sp-5);   /* 比卡片内边距大一档，分组才分得开 */
+  overflow: hidden;
+}
+.setcard-head {
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
+}
+.setcard-ico {
+  display: flex; color: var(--accent);
+}
+/* 组名和「这张卡管什么」排在同一行：分成两行，每张卡白白高出一截，
+   八张卡就是八行空出来的地方（2026-11-05）。 */
+.setcard-titles {
+  display: flex; align-items: baseline; gap: var(--sp-2);
+  flex-wrap: wrap; min-width: 0;
+}
+.setcard-title {
+  font-size: var(--fs-sm); font-weight: 600; color: var(--text);
+  letter-spacing: .5px; line-height: var(--lh-sm);
+}
+.setcard-hint {
+  font-size: var(--fs-xs); color: var(--text-faint);
+  line-height: var(--lh-sm);
+}
+.setcard-body { padding: 0 0 var(--sp-1); }
+
+/* ---- 一行 ----
+     ┌──────────────────────────────┬──────────────┐
+     │ 标题 ?  [待生效]              │    控件       │
+     │ 一句话                        │              │
+     │ 详细说明（按 ? 才出来，占满整行）              │
+     └──────────────────────────────┴──────────────┘
+   用 grid 而不是 flex + space-between：栏宽固定，控件的左边缘才不会
+   随句子长短左右乱跳，一列值排下来是齐的。 */
+.setrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-5);
+  row-gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line-soft);
+}
+.setrow:hover { background: var(--bg-hover); }
+/* 一句话最多占 46 个字：再宽眼睛就要横着扫了，而且会把控件挤到边上 */
+.setrow-main { min-width: 0; max-width: 46ch; }
+.setrow-ctl {
+  display: flex; align-items: center; justify-content: flex-end;
+  min-width: 0;
+}
+.setrow-kline {
+  display: flex; align-items: center; gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.setrow-k { font-size: var(--fs-base); color: var(--text); }
+
+/* 「?」：这一项的详细说明。默认收着，点一下在下面摊开 */
+.setrow-q {
+  flex: none;
+  width: 17px; height: 17px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: transparent; color: var(--text-faint);
+  font: inherit; font-size: 11px; line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+              background var(--dur) var(--ease);
+}
+.setrow-q:hover { color: var(--accent); border-color: var(--accent); }
+.setrow.is-open .setrow-q {
+  color: var(--accent); border-color: var(--accent); background: var(--accent-bg);
+}
+
+/* 详细说明：占满整行，左边一道竖线当下级层次。
+   它不是"多一段小字"，是这一行的第二层内容 —— 别塞回 .setrow-main 里。
+   ★ 颜色要比上面那句"一句话"浅一档：两段一样深时，摊开来读着像同一段话
+     被折行了（2026-11-05 截图核对）。 */
+.setrow-more {
+  grid-column: 1 / -1;
+  max-width: 62ch;                 /* 再宽一行就字太多，眼睛找不到下一行 */
+  margin-top: 2px;
+  padding: var(--sp-1) 0 var(--sp-2) var(--sp-3);
+  border-left: 2px solid color-mix(in srgb, var(--text) 22%, transparent);
+  font-size: var(--fs-sm); color: var(--text-mute);
+  line-height: 1.7;
+  /* ★ 2026-11-07：说明里现在有"举例"的分行（config_schema.py 里写的 \n）。
+     默认 white-space 会把换行折成空格，举例会挤成一坨看不清谁对谁。
+     pre-line = 保留换行、折叠多余空格（不是 pre，pre 会把长句顶出容器）。 */
+  white-space: pre-line;
+}
+.setrow-more[hidden] { display: none; }
+
+/* 「待生效」：这一项的值和采集器手上的不一样，重启之后才会按新的来。
+   只出现在"要重启"那一行，平时隐藏 —— 光靠按钮上那个数字，用户还得自己找是哪一项 */
+.setrow-tag {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+  font-size: var(--fs-xs); line-height: var(--lh-xs);
+}
+.setrow-tag[hidden] { display: none; }
+.setrow-desc {
+  font-size: var(--fs-sm); color: var(--text-dim);
+  margin-top: 2px; line-height: var(--lh-sm);
+}
+.setrow-v {
+  flex: none; max-width: 34ch;
+  text-align: right;
+  font-size: var(--fs-base); color: var(--text);
+  word-break: break-all;
+}
+/* 路径这种不能折行：折成三行会把整行撑高，而且看着像"存不进去了"。
+   放不下就省略号，完整值在 title 里（鼠标停一下能看全）。 */
+.setrow-v.is-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm); color: var(--text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.setrow.is-warn .setrow-v { color: var(--warn); }
+
+.setfoot {
+  font-size: var(--fs-sm); color: var(--text-mute);
+  padding: var(--sp-1) var(--sp-1) 0; line-height: var(--lh-sm);
+}
+
+/* ---- 可编辑控件（由 config_schema 的 type 决定用哪一个） ---- */
+
+/* 标签类要占整行宽度，上下排，否则一行挤不下 */
+.setrow.is-stack {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  row-gap: var(--sp-2);
+}
+.setrow.is-stack .setrow-main { max-width: none; }
+.setrow.is-stack .setrow-ctl { justify-content: flex-start; }
+/* 标签框要占满整行：上面那条 `> * { flex: none }` 是为了别压窄输入框，
+   对 .chips 要反过来 —— 它本来就该铺满，否则只有一两个标签时会缩成一小块。 */
+.setrow.is-stack .setrow-ctl > .chips { flex: 1 1 auto; width: 100%; }
+
+/* 控件的宽度不许被压缩：原来「接口地址」那种 300px 的框和左边的句子抢宽度，
+   会被压到 160px，URL 尾巴看着像"填错了"（2026-11-05 截图核对发现）。 */
+.setrow-ctl > * { flex: none; }
+.setrow-ctl .ctl-text { flex: none; }
+
+/* 窗口窄到放不下两栏时，控件换到下面一行。
+   右对齐在半空中挂着会很难看，所以靠左。 */
+@media (max-width: 760px) {
+  .setrow { grid-template-columns: minmax(0, 1fr); }
+  .setrow-main { max-width: none; }
+  .setrow-ctl { justify-content: flex-start; flex-wrap: wrap; }
+}
+
+/* 分段选择：深色 / 浅色 */
+.seg {
+  display: inline-flex; flex: none; align-items: center;
+  gap: 2px; padding: 2px;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.seg-btn {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  height: 26px; padding: 0 var(--sp-3);
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-mute);
+  font: inherit; font-size: var(--fs-sm); line-height: 1;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.is-on { background: var(--accent-bg); color: var(--accent); }
+
+/* 数字：减 / 输入 / 加 / 单位 / 折算人话 */
+.ctl-num { display: inline-flex; flex: none; align-items: center; gap: var(--sp-1); }
+.step {
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-sunk); color: var(--text-dim);
+  font: inherit; font-size: var(--fs-base); line-height: 1;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.step:hover { background: var(--bg-hover); color: var(--text); }
+.num-in {
+  width: 76px; height: 26px; padding: 0 var(--sp-2);
+  text-align: right;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-sunk); color: var(--text);
+  font: inherit; font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+.num-in::-webkit-outer-spin-button,
+.num-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.unit { font-size: var(--fs-sm); color: var(--text-mute); }
+.num-live {
+  font-size: var(--fs-sm); color: var(--text-mute);
+  min-width: 72px; font-variant-numeric: tabular-nums;
+}
+
+/* 开关 */
+.switch {
+  position: relative; flex: none;
+  width: 38px; height: 22px; padding: 0;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-sunk); cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.switch::after {
+  content: ""; position: absolute; left: 2px; top: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text-faint);
+  transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.switch.is-on { background: var(--accent-bg); border-color: var(--accent); }
+.switch.is-on::after { transform: translateX(16px); background: var(--accent); }
+
+/* 单行文本 */
+.ctl-text {
+  width: 220px; max-width: 100%; height: 28px; padding: 0 var(--sp-2);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-sunk); color: var(--text);
+  font: inherit; font-size: var(--fs-base);
+}
+/* 长字段（接口地址这种）放宽一点：默认宽度会把 URL 尾巴切掉，
+   看着像"填错了"。（宽度上限还是跟着行宽走，窄窗口下不会顶出去） */
+.ctl-text.is-wide { width: 300px; font-family: var(--font-mono); font-size: var(--fs-sm); }
+
+/* 钟点只要 "23:30" 那么宽：220px 的空框会让人以为还要填日期（2026-11-05） */
+.ctl-text.ctl-time { width: 132px; }
+
+/* API Key 这类"不该摆在屏幕上"的输入框：password 遮住 + 一个「显」按钮。
+   遮住不是为了防谁，是因为一串 60 位的 sk-… 铺在设置页里既不好看也没用场；
+   要核对的时候按一下「显」就看见。 */
+.ctl-secret { display: flex; align-items: center; gap: var(--sp-2); }
+.ctl-secret .ctl-text { width: 220px; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.ctl-eye {
+  height: 28px; padding: 0 var(--sp-2);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-card); color: var(--text-dim);
+  font: inherit; font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.ctl-eye:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+
+/* 标签集合：已有的显示成小块，行内再输入新的
+
+   三档层次（深浅两套都成立）：
+     容器 .chips    = --bg-card   平（和卡片同层，靠一道 --line 圈出来）
+     标签 .chip     = --bg-hover  浮（比容器亮一档，像贴上去的小牌子）
+     输入 .chip-in  = --bg-sunk   凹（和 .ctl-text 完全一致：输入的地方压深）
+
+   2026-10-29 两轮实测：
+   第一轮边框太淡，不点看不出能输入 → 边框换 --line；
+   第二轮整体有框了，但「打一个回车就加上」直接露在底色上 → 给输入口单独一块框。 */
+.chips {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--sp-1);
+  min-height: 40px; padding: var(--sp-1);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-card);
+  cursor: text;
+  transition: border-color var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease);
+}
+.chips:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+/* 外层只做一层很淡的氛围光：真正的焦点落在里面那个输入框上，
+   两个都画满主色会打架，也会让"框里套框"的观感回来。 */
+.chips:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  /* 上下 4px：让牌子高 28px，和右边输入框等高，一行看着是齐的 */
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+  border: 1px solid var(--line-soft);   /* 浅色下只靠底色分不出来，补一道边 */
+  border-radius: var(--radius-xs);
+  background: var(--bg-hover); color: var(--text-dim);
+  font-size: var(--fs-sm); line-height: var(--lh-xs);
+  word-break: break-all;
+}
+.chip-x {
+  flex: none;
+  padding: 0 2px;
+  border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: var(--text-mute);
+  font: inherit; font-size: var(--fs-base); line-height: 1;
+  cursor: pointer;
+}
+/* 悬停用"把文字色掺进去"而不是某个固定底色：
+   深色下变亮、浅色下变深，两个主题都是"按下去"的方向 */
+.chip-x:hover {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+/* 输入口自身要有框。
+   2026-10-29 用户反馈：只把整块 .chips 画成输入框，里面那句
+   「打一个回车就加上」是直接露在底色上的，看不出该在这里打字。
+   所以这里给它一块独立的浅底 + 描边，位置就在最后一个标签后面。 */
+.chip-in {
+  flex: 1 1 180px; min-width: 180px; height: 28px;
+  padding: 0 var(--sp-2);
+  /* 边不用 --line（#2E2E2B，在 #111110 上只差 11 级，用户在两台机器上都看不见）。
+     改用"文字色掺 26%"：深色下算出来约 #3E3E3B，浅色下约 #CFCECA，两个主题都够看。
+     这是 2026-10-29 第三次返工，别再往回调淡。 */
+  border: 1px solid color-mix(in srgb, var(--text) 26%, transparent);
+  border-radius: var(--radius-xs);
+  background: var(--bg-sunk); color: var(--text);
+  /* 一道很浅的内阴影，让它是"凹"的；浅色三层都是浅色，全靠它稳住层次 */
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
+  font: inherit; font-size: var(--fs-sm);
+  cursor: text;
+  transition: border-color var(--dur) var(--ease);
+}
+.chip-in::placeholder { color: var(--text-mute); }
+.chip-in:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+/* 浏览器默认焦点环很丑（黑/白双圈），删掉，改用自己的主色边。
+   这不是"框里套框"—— 那说的是没边框的透明 input 被画了默认焦点环。 */
+.chip-in:focus,
+.chip-in:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* 键盘走到哪儿要看得见（标签输入框不在此列：它的焦点态是整个 .chips 亮起来） */
+.seg-btn:focus-visible,
+.step:focus-visible,
+.switch:focus-visible,
+.num-in:focus-visible,
+.ctl-text:focus-visible,
+.chip-x:focus-visible,
+.btn-restart:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 存好了 / 存失败，在底部闪一下 */
+.settoast {
+  position: fixed; left: 50%; bottom: var(--sp-5);
+  z-index: var(--z-toast);
+  transform: translate(-50%, var(--sp-2));
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius);
+  background: var(--bg-bar);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.settoast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.settoast.is-err { color: var(--warn); border-color: var(--warn); }
+
+/* 带动作的提示条（删掉一条之后的「撤销」）：整个条子要能点，
+   而 .settoast 默认是 pointer-events: none —— 那是给"只是通知一句"用的 */
+.settoast.has-act {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: var(--sp-3);
+}
+.settoast .toast-act {
+  padding: 0; border: 0; background: none;
+  color: var(--accent-soft);
+  font: inherit; font-weight: 600; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.settoast .toast-act:hover { color: var(--accent); }
+
+/* ---- 设置页的两段：上面立刻生效，下面要重启 ----
+
+   一段 = 一个框。框里是「段标题 + 这一段的说明 + 它管的全部卡片」，
+   框的边界就是"生效范围"的边界 —— 用户看到框在哪儿结束，就知道下面那张卡
+   是不是还要重启，不用猜。
+
+   所以卡片在框里是"平"的（去边框、去阴影、去间距），只剩文字和分隔线；
+   段标题条用 --bg-sunk 压深一档，读作这个框的名字。 */
+
+.setsec {
+  margin-bottom: var(--sp-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.setsec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-sunk);
+  border-bottom: 1px solid var(--line-soft);
+  /* 框有圆角，标题条是框里的第一块，自己也要跟着圆 */
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+/* 只有「要重启」那一段吸顶：滚到这一段哪儿，按钮都还在视线里。
+   框本身不能 overflow:hidden（那会让 sticky 失效），所以标题条的圆角自己带着。 */
+.setsec-head.is-sticky {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+}
+
+.setsec-titles {
+  flex: 1; min-width: 0;
+  display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap;
+}
+.setsec-title {
+  font-size: var(--fs-base); font-weight: 500; color: var(--text);
+  line-height: var(--lh-sm); letter-spacing: .3px;
+}
+.setsec-hint {
+  font-size: var(--fs-sm); color: var(--text-mute);
+  line-height: var(--lh-sm);
+}
+
+/* ---- 框里的卡片：平铺，不再各自成块 ---- */
+
+.setsec .setcard {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 0;
+}
+/* 卡片之间一道留白 + 一条细线：只画线会糊成一整片，只留白又分不清
+   哪几行属于哪张卡。第一张卡紧跟标题条，不用再画线。 */
+.setsec .setcard + .setcard {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-3);
+}
+.setsec .setcard-head { padding: var(--sp-4) var(--sp-4) var(--sp-1); }
+.setsec .setcard-body { padding-bottom: var(--sp-1); }
+
+.setsec-act {
+  flex: none;
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1);
+  max-width: 200px;
+}
+.setsec-note {
+  font-size: var(--fs-xs); color: var(--text-mute);
+  line-height: var(--lh-sm); text-align: right;
+}
+
+/* ---- 保存并重启 ----
+   默认这一态也要"看得出是能点的正事"：主色描边 + 主色字。
+   真正改了东西之后才转成实心（见 .is-dirty），两档靠"描边 / 实心"区分，
+   不靠"灰 / 彩"—— 灰色在浅色主题下几乎看不见。 */
+.btn-restart {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  height: 36px; padding: 0 var(--sp-4);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--accent);
+  font: inherit; font-size: var(--fs-sm); line-height: 1;
+  white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease),
+              color var(--dur) var(--ease),
+              border-color var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease);
+}
+.btn-restart:hover {
+  background: var(--accent-bg); border-color: var(--accent); color: var(--accent);
+}
+.br-ico { display: flex; }
+
+/* 有改动还没生效：这一档必须最显眼，否则用户会以为已经改好了 */
+.btn-restart.is-dirty {
+  background: var(--accent); border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.btn-restart.is-dirty:hover {
+  background: var(--accent-soft); border-color: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.btn-restart.is-busy,
+.btn-restart.is-busy:hover {
+  background: var(--bg-sunk); border-color: var(--line);
+  color: var(--text-mute); cursor: default; box-shadow: none;
+}
+.btn-restart.is-busy .br-ico { animation: spin 900ms linear infinite; }
+.btn-restart.is-done,
+.btn-restart.is-done:hover {
+  background: var(--accent-bg); border-color: var(--accent);
+  color: var(--accent); box-shadow: none;
+}
+.btn-restart.is-failed,
+.btn-restart.is-failed:hover {
+  background: var(--bg-sunk); border-color: var(--warn);
+  color: var(--warn); box-shadow: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.br-badge {
+  display: inline-block;
+  padding: 2px 6px; border-radius: 999px;
+  background: var(--accent-ink); color: var(--accent);
+  font-size: var(--fs-xs); line-height: var(--lh-xs); letter-spacing: .2px;
+}
+.br-badge[hidden] { display: none; }
+
+/* ================= 日历浮层 ================= */
+
+.calpop {
+  position: fixed; left: 0; top: 0;
+  z-index: var(--z-pop);
+  border-radius: var(--radius-lg);
+  background: var(--bg-bar);
+  box-shadow: var(--shadow-pop);
+  /* 用 opacity/visibility 而不是 display:none，这样计算尺寸时能读到真实宽高。
+     ⚠ visibility 不能跟着 --dur 过渡：它会让弹层在整个过渡期间停在 hidden，
+     表现为「先闪一个空框、140ms 后内容才出来」，截图工具更是直接截到空壳。
+     正确写法：打开立刻可见，关闭延到淡出结束。 */
+  opacity: 0; visibility: hidden;
+  transform: translateY(-4px) scale(.985);
+  transform-origin: top center;
+  transition: opacity var(--dur) var(--ease),
+              transform var(--dur) var(--ease),
+              visibility 0s linear var(--dur);
+}
+.calpop.open {
+  opacity: 1; visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
+}
+
+/* ================= 无障碍 ================= */
+/* 系统开了「减少动效」就停掉我们自己写的装饰动效。
+   ⚠ 不能用 * 一刀切：统一压时长会连第三方组件依赖的过渡一起废掉。 */
+@media (prefers-reduced-motion: reduce) {
+  .page.active,
+  .entry-live {
+    animation: none !important;
+  }
+  /* 转圈是"正在进行"的指示，不能停，只放慢 */
+  .btn-restart.is-busy .br-ico { animation-duration: 2.4s; }
+  .calpop {
+    transition: none !important;
+  }
+  /* 时光集：入场淡入、换段淡入、卡片抬起都停掉。
+     照片照样在，只是不再"浮现"和"抬起来" —— 这两个动效纯粹是气氛，
+     关掉不影响任何信息的读取。 */
+  html[data-theme="photo"] body::before,
+  html.bg-swap body::before { animation: none !important; }
+  /* 视差也停。★ 光在 JS 里判断还不够：用户可能**开着页面**才去打开系统开关，
+     那一刻没有人滚动，rAF 不会跑，两层就停在当前那个偏移上 —— 所以 CSS 里
+     也要一条，写了 !important，JS 下一次写进来的值也盖不过它。 */
+  html[data-theme="photo"] body::before,
+  html[data-theme="photo"] body::after { transform: none !important; }
+  html[data-theme="photo"] .entry:hover { transform: none; }
+  /* 2026-11-02 深夜加的：总结区两张卡的照片原本是"从暗处浮上来"（opacity 过渡）。
+     这属于纯气氛，一起停掉 —— 一打开就是那张图，不闪两下。
+     ★ 顺带一个副作用，也是我截图时才发现的：关掉过渡之后，
+       无头浏览器截出来的图才是确定的（开着过渡时，图有时候拍到一半）。 */
+  html[data-theme="photo"] .sumcard::before { transition: none !important; }
+}
+
+/* ============================================================
+   时光集（2026-11-01，第四个配色）：整页是一张照片
+
+   ★ 2026-11-01 第二轮（用户：「提升视觉层次、协调性和可读性」）
+
+   第一版的毛病不是"不好看"，是**没有前后景**：背景和卡片是同一批天空照片、
+   亮度也接近，一眼看过去整页是一片散开的风景，眼睛找不到落点；总结区更糟，
+   几个字直接浮在云上，亮照片那几张几乎读不出来。
+
+   这一轮只做三件事，一行功能代码都没动：
+     ① 背景退到后面去 —— 模糊 + 降饱和降对比 + 一层深蓝纱；
+     ② 浮在照片上的东西全变成玻璃 —— 顶栏 / 左栏 / 总结区；
+     ③ 卡片自己带一圈亮边和一层影子 —— 它在照片上"立"起来，背景才退下去。
+
+   ★ 铁律（上一轮踩出来的，这一轮加倍遵守）：浮在照片上的面，一律
+     "半透明深蓝底 + 白光细边 + 磨砂"。实色会把照片切成方块；
+     而纯靠 text-shadow 硬撑，遇到最亮的那张照片永远不够。
+   ============================================================ */
+
+/* ---------- ① 整页背景：远景 + 中景两层，跟着滚动慢慢挪 ----------
+
+   ★ 2026-11-01 傍晚（用户）：「红色矩形的区域不要模糊了，把 img/背景 里的图片
+     放到上面，作为远图层当做背景」「多层背景，越远的图层移动速度越慢；
+     前景界面正常滚动，远景图层跟着做微弱的同向偏移」。
+
+   于是原来的**一层**（模糊照片 + 两层纱都糊在 body::before 上）拆成**两层**：
+
+     body::before  远景：一张清晰的照片，走得最慢（--plx-far）
+     body::after   中景：深蓝纱 + 顶部压暗，走快一点（--plx-mid）
+     .shell 里的东西（顶栏 / 卡片 / 总结区）  前景：正常滚动，1×
+
+   为什么中景要比远景快：近了就"跟得紧"。两层差不到 2 倍 —— 差得再多，
+   背景就变成在飘，不再是"在后面"。数值在 scenery.js 顶上（FAR / MID）。
+
+   ★ 模糊为什么去掉：用户点名要"不要模糊"。原来那 9px 模糊的用意是
+     "让照片退到后面去"，现在换清晰的照片，靠**两层分离 + 更重的一层纱**
+     来退它，而不是靠糊。 */
+
+html[data-theme="photo"] body { background: transparent; }
+
+html[data-theme="photo"] body::before {
+  content: "";
+  /* ★ 负的 bottom 留的是"往上走出去的余量"：
+     这一层最多上移 150px（scenery.js 的 FAR_MAX），下面不留够，
+     滚到底就会在屏幕底边露一条白缝。横向不留余量 —— 它只上下走，
+     左右伸出去只会白白把照片裁窄。上面的 -20px 是保险（浮点取整差半个像素）。 */
+  position: fixed; z-index: -2;
+  top: -20px; right: 0; bottom: -170px; left: 0;
+  background-image: var(--page-img, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-color: #0A101C;      /* 图没到之前的那一帧，不许白闪 */
+  /* 只动 transform：它在合成线程上跑，不触发重排重绘（这类效果的铁律） */
+  transform: translate3d(0, var(--plx-far, 0px), 0);
+  will-change: transform;
+  animation: ph-in 1.2s var(--ease) both;
+}
+/* 第一帧从不透明黑里浮出来，避免"打开就是一张大图砸在脸上" */
+@keyframes ph-in { from { opacity: 0; } to { opacity: 1; } }
+
+html[data-theme="photo"] body::after {
+  content: "";
+  position: fixed; z-index: -1;
+  /* 中景走得比远景多（最多 260px），余量也就得更大 */
+  top: -20px; right: 0; bottom: -290px; left: 0;
+  background-image:
+      /* ③ 深蓝统一纱：照片亮度差八倍，靠这一层收进同一个色调。
+         ★ 试过 .74 / .56 两档，都废掉了照片的"时段感" —— 日出那张被压成和
+           夜晚一样深，用户一进来看不出早晚，这道纱就白加了。
+           .34 起步：蓝调够把九张图收进同一套色系，又留得住各段的色温。
+         ★ 底部那一档按 --pv 走，而 --pv 现在是**按当天的照片算的**
+           （scenery.js 的 tint）：亮照片压得重、暗照片几乎不压。 */
+      linear-gradient(180deg,
+          rgba(20, 36, 61, .34) 0,
+          rgba(20, 36, 61, .26) 34%,
+          rgba(12, 22, 39, calc(.20 + var(--pv, .4) * .45)) 100%),
+      /* ② 顶部再压一盏：总结区那块面板正好坐在照片最亮的一带 */
+      radial-gradient(118% 62% at 50% 0%, rgba(9, 17, 31, .28), transparent 66%);
+  background-repeat: no-repeat;
+  transform: translate3d(0, var(--plx-mid, 0px), 0);
+  will-change: transform;
+  pointer-events: none;           /* 它盖在整页上，绝不能挡住点击 */
+}
+
+/* 换段时的淡入。<html> 上的 .bg-swap 由 tod.js 在照片**真的换了**的那一次挂上，
+   800ms 后摘掉。
+   ★ 为什么不用 `transition: background-image` —— 浏览器不插值两张图，
+     写了也是"啪"地换一下（上一轮就是这么写的，一直没生效，白留了一行）。
+     没有旧图可以留着做交叉淡出，那就让新图自己从暗处浮上来。 */
+html.bg-swap body::before { animation: ph-swap 800ms var(--ease) both; }
+@keyframes ph-swap { from { opacity: .18; } to { opacity: 1; } }
+
+/* ---------- ② 顶栏：深蓝玻璃 ---------- */
+
+html[data-theme="photo"] .topbar {
+  background: linear-gradient(180deg, var(--glass-bar) 0, var(--glass-bar-2) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(118%);
+  backdrop-filter: blur(24px) saturate(118%);
+  border-bottom: 1px solid var(--glass-line);
+  /* 顶边一道内高光 + 底下很散的一层影：这两条一加，栏才"浮"在照片上，
+     而不是被谁用裁纸刀从照片上切下来一条 */
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 10px 26px -20px rgba(0, 0, 0, .95);
+}
+
+/* ---------- ③ 左栏：同一块玻璃，深一档 ---------- */
+
+html[data-theme="photo"] .rail {
+  background: linear-gradient(180deg, var(--glass-rail) 0, var(--glass-rail-2) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(112%);
+  backdrop-filter: blur(24px) saturate(112%);
+  border-right: 1px solid var(--glass-line);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .04);
+}
+
+/* 栏里的标签：11px 的小字压在照片上，.64 的白会糊，抬到 .74 */
+html[data-theme="photo"] .rail-item {
+  color: rgba(220, 235, 250, .74);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease);
+}
+html[data-theme="photo"] .rail-item:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10);
+}
+/* 选中 = 蓝紫。★ 为什么不是浅蓝：浅蓝和顶栏那些按钮同一个色相，
+   一整页全是蓝的，"当前在哪一页"反而看不出来。蓝紫是这一页里唯一的紫，
+   扫一眼就能找到。 */
+html[data-theme="photo"] .rail-item.active {
+  color: #F2F4FF;
+  background: linear-gradient(180deg, rgba(119, 127, 202, .46), rgba(119, 127, 202, .28));
+  box-shadow: inset 0 0 0 1px rgba(180, 186, 245, .34),
+              0 8px 18px -12px rgba(76, 86, 176, .95);
+}
+html[data-theme="photo"] .rail-item.active .rail-ico { color: #C6CCFF; }
+html[data-theme="photo"] .rail-item.active:hover {
+  background: linear-gradient(180deg, rgba(119, 127, 202, .54), rgba(119, 127, 202, .34));
+  color: #FFFFFF;
+}
+
+/* ---------- ④ 总结区：两张各带一张照片的卡 ---------- */
+
+/* 2026-11-02 深夜（第十五轮）大改。上一版这块是**一块**玻璃面板：
+   照片在它身后、被 backdrop-filter 压暗，面板里装四样东西。
+   用户这轮要的是 —— 日记和「＋ 新增一条」各成一个框，两个框各带一张
+   从 `img\背景` 里随机选的照片。
+
+   所以玻璃拆成了两张，每张自己带三层：照片（::before）、纱（::after）、内容。
+   ★ 代价说清楚：**磨砂没了**。backdrop-filter 模糊的是"元素身后的东西"，
+     而照片现在在元素**里面**，要磨砂就得给照片自己加 blur()，那会把图糊成
+     一块色 —— 用户之前明确说过背景「不要模糊」。所以这里让照片保持清楚，
+     靠纱把字托住。图没到之前那一小会儿，卡片还是一块玻璃（下面那条
+     backdrop-filter 就是给这个间隙用的）。
+   ★ .summary 自己现在只是容器（版心 + 两张卡的间距），不再有面。 */
+html[data-theme="photo"] .summary {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-4) 0 var(--sp-5);
+  background: none;      /* 光也不铺在这一层了：每张卡自己带照片 */
+}
+
+html[data-theme="photo"] .sumcard {
+  /* 图还没到 / 那个文件夹是空的：先是一块玻璃，别留个洞 */
+  background: rgba(10, 18, 34, .44);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--ph-shadow);
+  /* 面已经压住了，投影只留一点点，防"最亮那张照片"从玻璃缝里透上来 */
+  text-shadow: 0 1px 2px rgba(2, 6, 14, .35);
+  -webkit-backdrop-filter: blur(14px) saturate(110%) brightness(.8);
+  backdrop-filter: blur(14px) saturate(110%) brightness(.8);
+}
+
+/* 第一层：这张卡自己的照片。--card-img 由 scenery.js 贴，
+   同一天永远是同一张（服务端按天记账，见 scenery_pick）。
+   ★ 为什么用伪元素、不直接写进 background：要淡入。background-image
+     没法过渡，opacity 可以 —— 图一到就从暗处浮上来，不硬闪。 */
+html[data-theme="photo"] .sumcard::before {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -2;
+  background-image: var(--card-img, none);
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity .5s var(--ease);
+}
+html[data-theme="photo"] .sumcard.is-ready::before { opacity: 1; }
+
+/* 第二层：纱。浓度 --veil 是 scenery.js 按这张图有多亮算出来的（0.14–0.82），
+   比整页那层狠得多 —— 整页是"看得见照片"，这里是"照片垫在整段正文后面"。
+   底部再深一点：那行小字（自动写的 · 11/02 22:34）字号最小，最容易糊。 */
+html[data-theme="photo"] .sumcard::after {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg,
+      rgba(6, 11, 22, var(--veil, .56)) 0%,
+      rgba(3, 6, 14, calc(var(--veil, .56) + .08)) 100%);
+}
+
+/* ★ 2026-11-02 深夜（第十六轮）：这里原来还有 `.sum-k` / `.sum-n` / `.sum-u`
+   三组（「总结」和「这天一共记了 10 小时 20 分」的字色）。那两样被用户圈掉了，
+   字都不画了，配色也别留着。下面是还在的那个 —— */
+html[data-theme="photo"] .summary .tod-chip { color: rgba(220, 235, 250, .88); }
+/* ★ 2026-11-03 晚：「写日记」这颗压在照片上 —— 和 chip 同一族的浅色字，
+   底要压深一档才看得出"这里有个框"（白底在亮照片上会消失，见 .addrow 那段）。 */
+html[data-theme="photo"] .summary .diary-write {
+  border-color: rgba(214, 232, 250, .34);
+  background-color: rgba(10, 18, 30, .26);
+  color: rgba(222, 236, 250, .92);
+}
+html[data-theme="photo"] .summary .diary-write:hover {
+  border-color: rgba(232, 244, 255, .64);
+  background-color: rgba(10, 18, 30, .46);
+  color: #FFFFFF;
+}
+
+/* ★ 2026-11-02 深夜：这里原来还有两组 —— `.sumbox`（一句话总结那个框，
+   带 hover / :has / :focus-within 四态）和 `.diary-btn`（写日记/重写那颗按钮）。
+   两样都被用户圈掉了，所以照片主题下这两组也一起删。
+
+   「＋ 新增一条」这一行：卡片已经把照片压暗了，这里只要一层淡淡的白。
+   不写死 --tod-start：它在照片主题下几乎是白的，虚线和底都跟着变淡，
+   40px 的框会只剩一个字浮在云里 —— 得自己配一组。 */
+html[data-theme="photo"] .summary .addrow {
+  border-color: rgba(214, 232, 255, .56);
+  background-color: rgba(255, 255, 255, .14);
+  color: rgba(240, 248, 255, .96);
+}
+html[data-theme="photo"] .summary .addrow:hover {
+  border-color: rgba(226, 240, 255, .80);
+  background-color: rgba(255, 255, 255, .22);
+}
+
+/* 补记那张表展开的时候，把这张卡的纱再压深一点。
+   ★ 为什么单独压：那个「这段时间在干什么…」的占位字落在卡的下半截，
+     而卡里的照片正好在那一带最亮（草地、水面）。不压深，字就贴在一团亮绿上，
+     实测要凑近才看得清。
+   ★ 只在表开着的时候压 —— 平时那张卡要看着像张照片，不是一块黑板。
+     （:has 不被支持时这条整条失效，退化成现在这样，不影响功能。） */
+html[data-theme="photo"] .sumcard.is-add:has(.addform)::after {
+  background: linear-gradient(180deg, rgba(6, 11, 22, .70) 0%, rgba(3, 6, 14, .80) 100%);
+}
+
+/* 日记这一块：照片主题下 --tod-start 几乎是白的，拿它画边等于没画 —— 自己配一组。
+   ★ 2026-11-02 深夜（第十六轮）：「和总结分家」那条细横线没有了（总结那半块删了），
+     所以 border-top-color 那条规则也一起去掉。 */
+html[data-theme="photo"] .summary .diary-k,
+html[data-theme="photo"] .summary .diary-meta,
+html[data-theme="photo"] .summary .diary-empty,
+html[data-theme="photo"] .summary .diary-state {
+  color: rgba(232, 244, 255, .74);
+}
+html[data-theme="photo"] .summary .diary-text { color: #F4F8FF; }
+html[data-theme="photo"] .summary .diary-t { color: #FFFFFF; }
+html[data-theme="photo"] .summary .diary-more { color: rgba(232, 244, 255, .74); }
+html[data-theme="photo"] .summary .diary-more:hover { color: #FFFFFF; }
+html[data-theme="photo"] .summary .diary-prev { color: #9FD8FF; }
+html[data-theme="photo"] .summary .diary-state.is-err { color: #F5B477; }
+
+/* ★★★ 日记正文的「一块纸」（2026-11-03 下午，第十八轮 —— 推翻第十六轮的画法）
+
+   用户原话（截图圈了左右两侧的参差 + 行与行之间那条线）：
+   「左边要对齐，右边也要是一样长的，就算那一行没写满，后面的背景也要和上面
+     一样长，上下两行之间有明显的背景之间的分割线，我想的是只用一个文本背景，
+     这个随着打字到下一行背景的宽度自动向下，本质是只有一个文本背景，但可以
+     拉伸，长度固定，就算这一行没有写满背景也要像图片中第一行这么长，只是
+     上下的宽度会随着文本有几行进行变化」
+
+   = 底色从「每行各贴一块（inline）」改成「一个能长高的块（block）」：
+   **宽度定死、高度跟着行数走**。
+
+   ★ 第十六层当时写过"不做成整块米色纸，因为米色要跟着字走"。
+     那一轮里我判断"记录行是一句话、只有一行，底跟字"，所以只把日记改成整块。
+     **这个判断是错的**：2026-11-03 深夜他截了一条合并后的长标签（「边看视频边用
+     WorkBuddy；看架构讲解就这？…」），它照样折成两行 —— 记录行不是
+     "只有一行"，只是**短的时候恰好只有一行**。所以第二天记录行也改成了整块
+     （见下面 .what-line 那段注释）。
+     教训：不要拿"现在这条数据有多长"当结构前提，行数是数据决定的。
+     **凡是底要跟着一整段话走的地方，都只能用 block，不能用 inline。**
+
+   几何（和改之前逐像素对齐，**只是底色变了，字一个像素没挪**）：
+     父内容区宽 W
+       纸左缘 = 2em - 14px        纸右缘 = W        纸宽 = W - 2em + 14px
+       字左界 = 纸左缘 + 14px  = 2em        （和原来一样）
+       字右界 = 纸右缘 - 14px  = W - 14px   （和原来一样）
+   即左右各留 14px 纸边；左边那 2em 缩进由 padding 继续给（每行都缩，见 .diary-text）。 */
+html[data-theme="photo"] .summary .diary-text {
+  /* 上下纸边。★ 必须写成变量：.is-clamped 算六行高度时要用它
+     （border-box 下 max-height 包含 padding，不加上就会切成五行半） */
+  --diary-pad-y: 10px;
+  background-color: #FFF2E2;
+  color: #2B2118;
+  text-shadow: none;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(28, 20, 8, .26);
+  margin: var(--sp-2) 0 0 calc(2em - 14px);
+  padding: var(--diary-pad-y) 14px;
+}
+/* 点开改的时候：纸还在原地，只换一层更亮的米色 + 一圈内描边。
+   ★ margin / padding 必须重写一遍，和上面那条**一模一样** ——
+     通用规则 `.diary-text.is-editing` 里有 `margin: … -10px 0` 和
+     `padding: 6px 10px …`，不盖掉的话一点开纸就左右缩回去、上下变矮，字会跳。 */
+html[data-theme="photo"] .summary .diary-text.is-editing {
+  --diary-pad-y: 10px;
+  background-color: #FCEDD7;
+  color: #2B2118;
+  text-shadow: none;
+  margin: var(--sp-2) 0 0 calc(2em - 14px);
+  padding: var(--diary-pad-y) 14px;
+  box-shadow: 0 0 0 1px rgba(122, 86, 40, .45), 0 2px 10px rgba(28, 20, 8, .30);
+}
+
+/* ---------- ⑤ 空状态：这一天没有记录 ---------- */
+
+/* 它原来是一段直接浮在照片上的字（浅灰，靠模糊的背景垫着）。
+   现在远景是**清晰**的照片（用户点名不要模糊），碰上最亮的那几张
+   （蓝天草甸那张平均亮度 .47），浅字压上去就没了。
+   给它一块和总结区同款的玻璃，只是更淡、更小 —— 空状态是"这里什么都没有"，
+   不该比一张卡片还重。 */
+html[data-theme="photo"] .empty {
+  background: var(--glass-panel-2);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  -webkit-backdrop-filter: blur(18px) saturate(110%) brightness(.82);
+  backdrop-filter: blur(18px) saturate(110%) brightness(.82);
+  text-shadow: 0 1px 2px rgba(2, 6, 14, .35);
+}
+html[data-theme="photo"] .empty-t { color: rgba(244, 248, 255, .92); }
+html[data-theme="photo"] .empty-s { color: rgba(220, 235, 250, .72); }
+html[data-theme="photo"] .empty-ico { color: rgba(220, 235, 250, .60); }
+
+/* ---------- ⑤ 记录卡片：从背景里立起来 ---------- */
+
+html[data-theme="photo"] .entry {
+  /* ★ 位置不再是 center，交给每一段自己定（slots.js 的 pos）。
+     原因是硬数据：卡片 904×148 是 6.1:1，画是 512×341 是 1.5:1，cover 之后
+     竖向只剩中间 24.5%，上下各裁掉 38% —— 而九张图里月亮/太阳/落日
+     有七张正好在被裁掉的那两条里。center 会让「凌晨」和「夜晚」都看不见月亮。
+     写成四条长属性而不是 `background:` 简写：简写里 position 和 size 之间
+     那个 `/` 一旦漏了或拼错，整条声明会被浏览器整句丢掉，卡就变成透明底。 */
+  background-image: var(--p-img);
+  background-position: var(--p-pos, 50% 50%);
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: var(--radius-lg);
+  box-shadow:
+      /* 卡边：一圈半透明白 —— 照片再亮，轮廓也还在 */
+      inset 0 0 0 1px rgba(255, 255, 255, .22),
+      /* 顶边再亮一点点：光从上面来，卡就有厚度了 */
+      inset 0 1px 0 rgba(255, 255, 255, .14),
+      /* 贴地的一层硬影 + 一层很散的大影 */
+      0 2px 6px rgba(3, 8, 16, .38),
+      0 18px 36px -22px rgba(3, 8, 16, .92);
+  transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+
+  /* 四区改读照片那套（--k-* 是渐变那套，留给另外三个主题用） */
+  --tod-start: var(--p-start);
+  --tod-body:  var(--p-ink);
+  --tod-dur:   var(--p-dur);
+  --tod-end:   var(--p-end);
+  --tod-line:  var(--p-line);
+  --tod-wash:  transparent;
+}
+
+/* 悬停：亮的是**边**，不是整张卡。抬 1px 的意思是"这一条能点"，
+   不是"这张卡飞起来了" —— 幅度再大，一页扫下来会像果冻。 */
+html[data-theme="photo"] .entry:hover {
+  transform: translateY(-1px);
+  box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .34),
+      inset 0 1px 0 rgba(255, 255, 255, .20),
+      0 3px 8px rgba(3, 8, 16, .42),
+      0 22px 44px -22px rgba(3, 8, 16, .95);
+}
+/* 保持原来的悬停蒙版（深图画提亮、亮图画压暗），只把强度收到很轻 */
+html[data-theme="photo"] .entry::after { background: var(--p-hover); }
+
+/* 卡里的渐变遮罩：上下两条很淡的"字底"，中间完全透开。
+   ★ 颜色跟着这张图的字色走（--p-band 由 sky.js 给）：深图垫暗、亮图垫亮 ——
+     一块黑纱压在白天的云上，云就成了脏的；一块白纱压在夜空上，星就没了。
+   ★ 只到 42% / 58% 就收干净 —— 中间那段是留给人看图的地方。 */
+html[data-theme="photo"] .entry::before {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
+  background:
+      /* ③ 右下角那一小块专属的底（2026-11-01 晚加）。
+         「多久」「几点结束」固定坐在这里，而图的右下角常年是山影/暗云 ——
+         上面那两条 --p-band 到这儿已经淡没了，这两行就成了全卡最难读的字。
+         只在右下角补一块散开的光斑：白字的卡垫暗、深字的卡垫亮。
+         半径小、边缘化开，不是一块有边界的方块。 */
+      radial-gradient(36% 82% at 100% 100%,
+          var(--p-corner, transparent) 0%,
+          color-mix(in srgb, var(--p-corner, transparent) 58%, transparent) 46%,
+          transparent 76%),
+      linear-gradient(180deg,
+          var(--p-band, rgba(4, 9, 18, .30)) 0,
+          transparent 42%,
+          transparent 58%,
+          var(--p-band, rgba(4, 9, 18, .30)) 100%),
+      linear-gradient(180deg,
+          rgba(4, 9, 18, calc(var(--p-veil, 0) * 1.15)) 0,
+          rgba(4, 9, 18, calc(var(--p-veil, 0) * .28)) 46%,
+          rgba(4, 9, 18, calc(var(--p-veil, 0) * 1.00)) 100%);
+}
+
+/* 天体、云、草、花、樱花：这一套里全部不显示。照片自己已经有这些了，
+   再叠一层画的云和草就成了"两层天"。 */
+html[data-theme="photo"] .sky-deco { display: none; }
+
+/* 四行字：每行给一点同向的影。深图给黑影、亮图给白影 ——
+   不是"加对比"，是把字从照片的杂色里托起来一点点。
+   ★ 2026-11-01 傍晚：正文（.what）从这一组里**移出去了** ——
+     它现在坐在一块米色的底上（见下面 .what-line），纸上再投影就是脏的。 */
+html[data-theme="photo"] .entry-t,
+html[data-theme="photo"] .entry-dur,
+html[data-theme="photo"] .entry-end { text-shadow: var(--p-shadow-t, 0 1px 3px rgba(2, 6, 12, .45)); }
+
+/* ★★★ 正文：一块**随字长短伸缩的护眼底**（2026-11-01 用户定）
+
+   用户拿两张图比划：「红色矩形区域的背景换成在文本中护眼模式的颜色，
+   这个区域会随着文字的长短进行适应」，颜色给了 #FFF2E2（255, 242, 226），
+   并特意交代"不要参考我给你的绿色，用这个眼肉色"。
+
+   做法和"垫一块暗色"完全相反：
+     · 底是**亮**的、固定的，所以字必须跟着变**深**（#2B2118）——
+       深卡原来那套白字压上去会糊成一片，浅卡原来那套近黑字则刚好。
+       也就是说：这一行的字色不再跟着图走，由底色决定。
+     · 底色画在 .what-line 上，不是 .what 上 —— 右边那片空白不染色，
+       整行可点和文本光标仍然属于 .what，一点没变。
+
+   ★★★ 2026-11-03 深夜（第二十二轮）用户又发了一张截图：
+   「还是那个问题，这个标签合并后背景不是一个整体，要求要跟日记区的背景一样」
+
+   病根和日记那次一模一样：**底色画在 inline 盒子上，一折行就被劈成两半**。
+   实测（无头 Chrome，1 行 40 字的合并标签）：
+     line0  rects=2  [42.0 … 977.8]  +  [10.0 … 127.3]     ← 两个矩形
+   第二行不但另起一块，左缘还落在 10（第一行是 42）—— 因为他看到的
+   "左边齐、右边不齐、中间有缝"，全是从"inline 会被劈开"来的。
+
+   所以照日记那一套改：**盒子从 inline 改成块级，只画一块底**。
+     display: block + width: fit-content  → 一块矩形，宽度还是跟着字走
+       （2026-11-01 那句"随文字长短适应"仍然成立：短句是一枚小胶囊，
+       长句铺满整行，但**永远只有一块**）。
+     margin-left: calc(2em - 14px) + padding-left: 14px  → 字仍从 2em 起，
+       和改之前逐像素对齐（2em 缩进原来写在 .what 的 text-indent 上，
+       块级子元素接不住它，所以挪进 padding，语义一样）。
+     text-indent: 0  → 必须显式清掉，否则 .what 那 2em 会继承进来缩两遍。
+     max-width: calc(100% - 2em + 14px) → 最宽时右缘正好压在 .what 的右边界，
+       不会顶出去 14px。
+   ★ 代价：块级的上下 padding **会**撑高卡片（inline 时是画出来的）。
+     这是"一整块纸"必须付的钱 —— 日记那块也是这么高的。 */
+html[data-theme="photo"] .entry .what-line {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 2em + 14px);
+  box-sizing: border-box;
+  background-color: #FFF2E2;
+  color: #2B2118;
+  /* 字左缘 = (.what 左) + (2em - 14px) + 14px = 2em，和 text-indent 版一致 */
+  padding: 6px 14px;
+  margin-left: calc(2em - 14px);
+  /* ★ 不写这条，.what 的 text-indent:2em 会继承进来，第一行再缩两格 */
+  text-indent: 0;
+  border-radius: 9px;
+  text-shadow: none;
+  box-shadow: 0 1px 3px rgba(28, 20, 8, .26);
+}
+/* 米色底上，「具体内容」原来和「等 N 个」一起靠降低不透明度分层 ——
+   白底会把它们压得太灰，收回来一档。计数那截已经并入正文，这里只剩内容 */
+html[data-theme="photo"] .entry .what-sub { opacity: .82; }
+
+/* 编辑态：框交给米色块自己（外层那圈凹陷底在纸上会显脏，撤掉）。
+   编辑时底色深一档 —— 一眼能看出"这段正在输入"。 */
+html[data-theme="photo"] .entry .what.is-editing {
+  background-color: transparent;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+html[data-theme="photo"] .entry .what.is-editing .what-line {
+  background-color: #FCEDD7;
+  box-shadow: 0 0 0 1px rgba(122, 86, 40, .42),
+              0 2px 10px rgba(28, 20, 8, .30);
+  /* ★ 编辑时铺满整行（width:auto）：fit-content 会随每一个字重算宽度，
+     打到行尾那段纸忽宽忽窄，眼睛很累；而且「还没写完就换行」时纸会先缩一下。
+     编辑本来就是一个输入框，铺满才稳。 */
+  width: auto;
+  max-width: none;
+}
+html[data-theme="photo"] .entry .what.is-editing .what-line[data-placeholder]:empty::before {
+  color: rgba(64, 48, 28, .55);
+}
+/* 存不上还是得橙一下：这条会盖掉米色块里的字色，单独提一句 */
+html[data-theme="photo"] .entry.note-failed .what-line { color: var(--warn); }
+
+/* 编辑中：只描一圈亮边，不改底色（改了就看不见图了） */
+html[data-theme="photo"] .entry.is-editing {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55),
+              inset 0 0 0 4px rgba(111, 195, 255, .18),
+              0 18px 36px -22px rgba(3, 8, 16, .92);
+}
+
+/* ---------- ⑥ 玻璃上的控件：深底 + 亮边，不靠"比底浅"表达可点 ---------- */
+
+html[data-theme="photo"] .datebtn {
+  background: rgba(255, 255, 255, .09);
+  border-color: var(--glass-line-2);
+  color: #F4F8FF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease);
+}
+html[data-theme="photo"] .datebtn:hover {
+  background: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .40);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20),
+              0 6px 16px -12px rgba(0, 0, 0, .90);
+}
+html[data-theme="photo"] .datebtn-ico { color: rgba(220, 235, 250, .70); }
+html[data-theme="photo"] .datebtn:hover .datebtn-ico { color: #CFE8FF; }
+html[data-theme="photo"] .datebtn-sub {
+  color: rgba(220, 235, 250, .72);
+  border-left-color: rgba(255, 255, 255, .18);
+}
+
+html[data-theme="photo"] .ghostbtn {
+  background: rgba(255, 255, 255, .06);
+  border-color: var(--glass-line-2);
+  color: rgba(244, 248, 255, .90);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+              color var(--dur) var(--ease);
+}
+html[data-theme="photo"] .ghostbtn:hover {
+  background: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .40);
+  color: #FFFFFF;
+}
+/* 「今天」是当前日期的指示，用浅蓝底把它点亮一点点，不用荧光色 */
+html[data-theme="photo"] .ghostbtn.is-current {
+  background: rgba(111, 195, 255, .22);
+  border-color: rgba(159, 216, 255, .62);
+  color: #EAF6FF;
+}
+html[data-theme="photo"] .ghostbtn.is-current:hover {
+  background: rgba(111, 195, 255, .30);
+  border-color: rgba(159, 216, 255, .80);
+}
+
+html[data-theme="photo"] .iconbtn { color: rgba(220, 235, 250, .76); }
+html[data-theme="photo"] .iconbtn:hover {
+  background: rgba(255, 255, 255, .14);
+  color: #FFFFFF;
+}
+
+/* ★「清掉荧光绿残留」最具体的一处：总结区「午前 · 09:12」前面那个 6px
+   小圆点是**跟着一天里的真实时间算色相**的。7:00–09:00 那一段算出来的
+   色相是**绿色**，一个荧光绿点压在深蓝玻璃上非常跳，整页的蓝调当场破掉。
+   这一套里把它定成浅蓝：照片本身已经说明了几点几分的光，圆点不需要再报一次时。
+   （顶栏左上角那个同色的品牌点 2026-11-01 夜已经删掉了，见 index.html 的注释。） */
+html[data-theme="photo"] .tod-chip::before {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px rgba(159, 216, 255, .16);
+}
+
+/* ---------- ⑦ 剩下的零星几处 ---------- */
+
+/* 滚动条：原来的拇指外圈描的是 --bg（实心深色），压在照片上像一条黑边 */
+html[data-theme="photo"] .page::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .22);
+  border-color: transparent;
+  background-clip: padding-box;
+}
+html[data-theme="photo"] .page::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, .36);
+  background-clip: padding-box;
+}
+
+/* 「全天挂着」和设置页的卡片：原来读 --bg-card（实色 #101827），
+   在照片上是一块挖空的洞。改成同一套玻璃，整页才是同一个材质。
+   ★ 这两块**不加 backdrop-filter**：设置页上有十来张卡，一层一层叠着磨砂，
+     老机器会掉帧；而背景本身已经糊过一遍了，加不加肉眼分不出来。 */
+html[data-theme="photo"] .allday,
+html[data-theme="photo"] .setcard {
+  background: linear-gradient(180deg, rgba(22, 38, 64, .56), rgba(13, 24, 41, .50));
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--ph-shadow);
+}
+html[data-theme="photo"] .setrow { border-top-color: rgba(255, 255, 255, .08); }
+html[data-theme="photo"] .setrow:hover { background: rgba(255, 255, 255, .06); }
+
+/* 日历浮层和底部提示：它们读的是 --bg-bar（这一套里是半透明玻璃）。
+   浮层**不能透** —— 后面就是记录卡片，两层的字会叠在一起。换成实色。
+   ★ 只换底色，不动 .settoast 的边框：`.settoast.is-err` 那条
+     「存失败变橙边」的特异性比这里低，一起写就把错误态盖掉了。 */
+html[data-theme="photo"] .calpop,
+html[data-theme="photo"] .settoast { background: var(--bg-card); }
+html[data-theme="photo"] .calpop { border: 1px solid var(--glass-line); }
+
+/* 空状态：没有卡片可以挡，字直接坐在照片上 —— 空记录那几天背景往往是最亮
+   的那几张（山谷、草原），--text-mute 那种半透明的白压上去就没了。
+   不给它加面板（那会让"什么都没有"显得很重），只把字提亮 + 加一层很散的影。 */
+html[data-theme="photo"] .empty { text-shadow: 0 1px 10px rgba(3, 8, 16, .70); }
+html[data-theme="photo"] .empty-ico { color: rgba(232, 240, 252, .55); }
+html[data-theme="photo"] .empty-t { color: #F2F6FF; }
+html[data-theme="photo"] .empty-s { color: rgba(232, 240, 252, .82); }
+
+/* 窄窗里先牺牲日期条上那个「周日」——
+   它只是给「11月1日」补一个星期，而这行本来就挤（左边还有前进/后退和「今天」）。
+   隐藏它比让整行溢出、把刷新按钮挤出去要好。 */
+@media (max-width: 560px) {
+  .datebtn-sub { display: none; }
+}
+
+/* ============================================================
+   右下角的「补全日记」（2026-11-03 深夜，第二十三轮）
+
+   用户原话：
+     「每天在晚上 11:30 的时候右下角出现一个提示，这个提示栏的背景和日记区的
+       背景一样随机，说今天来补全一下日记，还给一个按钮，点一下就自动打开一个
+       时间标签……并且加一个跳过按钮，可以跳过这个标签进入下一个时间标签」
+
+   三块东西，共用一套外壳：
+     .fillbar    外壳（固定右下角）。**时光集里贴一张当天随机的照片**，
+                 和日记卡、补记卡完全同一套（--card-img / --veil 由 scenery.js 给）。
+                 别的三套配色没有照片，它就是一块普通卡片。
+     .fillcard   中间那张"时间标签"—— 它不是仿的，就是记录卡本身
+                 （.entry + .entry-head + .what-line + .entry-meta），
+                 所以天空、米色纸、右下角的时长和结束时间，一样都不少。
+     .fill-btns  下面两颗按钮（存下 / 跳过）。
+
+   ★ 为什么外壳要固定定位、挂在 body 下，而不是插进 #summaryWrap：
+     插进去就会被"重画总结区"顺手清掉（paintSummary 一进来就 innerHTML=""），
+     而补一段之后**正好要重画整天**（记录要按开始时间重排）。挂在外面，
+     重画多少遍它都在。
+   ============================================================ */
+
+#fillWrap {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: calc(var(--z-pop) + 20);   /* 在内容之上、日历浮层之下 */
+  width: min(380px, calc(100vw - 32px));
+}
+#fillWrap[hidden],
+#fillWrap.is-hidden { display: none; }
+
+.fillbar {
+  position: relative;
+  isolation: isolate;                 /* 照片两层伪元素不跟页面别的东西打架 */
+  overflow: hidden;                   /* 照片和圆角都得裁在框里 */
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px -20px rgba(2, 6, 14, .62),
+              0 2px 6px -2px rgba(2, 6, 14, .22);
+  color: var(--text);
+  animation: fillIn .22s var(--ease);
+}
+@keyframes fillIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fillbar { animation: none; }
+}
+
+/* ---- 时光集：和两张卡同一套"照片 + 纱" ----
+   图没到 / 那个文件夹是空的：先是一块玻璃，别留个洞（和 .sumcard 一样）。 */
+html[data-theme="photo"] .fillbar {
+  background: rgba(10, 18, 34, .44);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi),
+              0 18px 44px -18px rgba(2, 6, 14, .72);
+  color: #F2F6FF;
+  text-shadow: 0 1px 2px rgba(2, 6, 14, .35);
+}
+html[data-theme="photo"] .fillbar::before {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -2;
+  background-image: var(--card-img, none);
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity .5s var(--ease);
+}
+html[data-theme="photo"] .fillbar.is-ready::before { opacity: 1; }
+html[data-theme="photo"] .fillbar::after {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg,
+      rgba(6, 11, 22, var(--veil, .56)) 0%,
+      rgba(3, 6, 14, calc(var(--veil, .56) + .10)) 100%);
+}
+
+/* ---- 头：标题 / 还剩几段 / 叉 ---- */
+.fill-head {
+  display: flex; align-items: center; gap: var(--sp-2);
+  position: relative; z-index: 1;
+}
+.fill-k {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: .2px;
+  /* 标题从 4 字变成 6 字（「补全日记」→「补全空余时间」，2026-11-06）之后，
+     窄窗里标题 + 徽标 + 「还剩 N 段」+ 叉可能挤不下。允许标题先被压缩，
+     实在放不下就省略 —— 但绝不能让叉被挤出可视区（那就关不掉了）。 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 标题右边那枚「今天 / 昨天」（2026-11-06）：一枚小胶囊。
+   ★ 不用 margin-left:auto —— 它要贴着标题走，把右边让给"还剩几段"和叉。 */
+.fill-when {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--text-dim);
+  background: var(--bg-hover);
+  font-variant-numeric: tabular-nums;
+}
+.fill-n {
+  margin-left: auto;                  /* 把它和叉一起推到右边 */
+  font-size: var(--fs-xs);
+  font-family: var(--font-mono);
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fill-x {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  margin-left: var(--sp-1);
+  border: 0; border-radius: 6px;
+  background: none; color: var(--text-mute);
+  font: inherit; font-size: 17px; line-height: 1;
+  cursor: pointer;
+}
+.fill-x:hover { color: var(--text); background: var(--bg-hover); }
+
+.fill-t {
+  position: relative; z-index: 1;
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+}
+.fill-sub {
+  position: relative; z-index: 1;
+  margin: 6px 0 0;
+  font-size: var(--fs-xs);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+.fill-sub:empty { display: none; }
+.fill-hint {
+  position: relative; z-index: 1;
+  margin: 8px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+/* ---- 那颗"时间标签"：记录卡原样，只是塞进了一个窄框里 ----
+   窄框里不需要它自己再撑 24px 的左右边距，收一档；别的（天空、纸、右下角）
+   一个像素都不动 —— 用户要的"功能和效果该有的都有"就是这一条。 */
+.entry.fillcard {
+  position: relative; z-index: 1;
+  margin-top: var(--sp-3);
+  padding: 14px var(--sp-4);
+  border-radius: var(--radius-lg);
+}
+/* 内容那一整条纸：撑满卡片宽度（窄框里"跟着字走"会缩成一小截，
+   和他要的"一整块"刚好相反 —— 见第三十二层） */
+.entry.fillcard .what { text-indent: 0; }
+.entry.fillcard .what-line,
+html[data-theme="photo"] .entry.fillcard .what-line {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  padding: 7px 12px;
+  text-indent: 0;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+/* 输入框本身要"消失"：字就是纸上的字，不是"一个框里有字" */
+.entry.fillcard .fill-text {
+  display: block;
+  width: 100%;
+  margin: 0; padding: 0; border: 0; outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.entry.fillcard .fill-text::placeholder {
+  color: currentColor;
+  opacity: .55;
+}
+/* 没有照片底的两套配色（浅色/深色）：给这条输入留一圈极淡的边。
+   真实的记录行没有框，但那是**读**；这里是**写**，得让人看出来"字打在这儿"。
+   用 tod-body 自己调，深浅两套都不会突兀。 */
+html:not([data-theme="photo"]) .entry.fillcard .what-line {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tod-body) 22%, transparent);
+}
+/* 时长算不出来（结束早于开始 / 认不出）时，右下角那句话变警示色 */
+.entry-dur.is-bad { color: var(--warn); }
+
+/* ---- 按钮 ---- */
+.fill-btns {
+  position: relative; z-index: 1;
+  display: flex; gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.fill-primary {
+  flex: 1 1 auto;
+  height: 32px;
+  padding: 0 var(--sp-4);
+  border: 0; border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit; font-size: var(--fs-sm); font-weight: 600;
+  cursor: pointer;
+  transition: filter var(--dur) var(--ease);
+}
+.fill-primary:hover { filter: brightness(1.06); }
+.fill-ghost {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 var(--sp-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font: inherit; font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+}
+.fill-ghost:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+  background: var(--bg-hover);
+}
+
+/* 照片上那几行字和两颗次按钮：底色是深蓝玻璃，浅色字才站得住
+   （和 .summary 里那几颗同一族，见上面 .diary-write） */
+html[data-theme="photo"] .fillbar .fill-t { color: #F6FAFF; }
+html[data-theme="photo"] .fillbar .fill-sub,
+html[data-theme="photo"] .fillbar .fill-hint,
+html[data-theme="photo"] .fillbar .fill-n { color: rgba(232, 244, 255, .74); }
+/* 照片上那枚「今天 / 昨天」：玻璃底要更亮一档，否则压在亮云上就化掉了 */
+html[data-theme="photo"] .fillbar .fill-when {
+  color: #EAF4FF;
+  background: rgba(255, 255, 255, .18);
+}
+html[data-theme="photo"] .fillbar .fill-x { color: rgba(226, 240, 255, .72); }
+html[data-theme="photo"] .fillbar .fill-x:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .12);
+}
+html[data-theme="photo"] .fillbar .fill-ghost {
+  border-color: rgba(214, 232, 250, .34);
+  color: rgba(226, 240, 255, .86);
+}
+html[data-theme="photo"] .fillbar .fill-ghost:hover {
+  border-color: rgba(226, 240, 255, .56);
+  background: rgba(255, 255, 255, .10);
+  color: #FFFFFF;
+}
+
+/* ============================================================
+   右下角的「英文名改中文」（2026-12-12，用户第六十八轮）
+
+   ★ 位置和外壳都是补全面板那一套（.fillbar）：他已经在右下角学会了一件事，
+     第二件事就别长在别处 —— 同一个地方、同一种长相，才不用重新认。
+   ★ 只多了两样东西：
+       .name-cur  那行英文名。等宽字、加粗：他要认的就是这串字母，
+                  它该是这张卡上最醒目的东西（比让它"看起来整洁"重要）。
+       .name-in   输入框。别的卡都是"纸上的字"，这里是**写**，
+                  所以留一圈边 —— 和补全卡里那条纸同一个道理。
+   ★ 两张卡不会同时出现（见 app.js 的 nameShow 会先让补全面板收起来）；
+     万一同时在场，这一张会自己抬高，压在补全卡上面。
+   ============================================================ */
+
+#nameWrap {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: calc(var(--z-pop) + 21);
+  width: min(380px, calc(100vw - 32px));
+}
+#nameWrap[hidden] { display: none; }
+
+/* ★ 这张卡比补全卡更"字多"（标题、英文名、时间、例句、输入框、两颗按钮），
+   而它是浮在**记录卡**上面的：底层那张卡右下角的「5 小时 6 分 / 13:06 结束」
+   会透过来，看着像这张卡的一部分（实拍截图核到过）。
+   所以这一张压低透光度：照片还在，但底下的字不许再穿上来。 */
+html[data-theme="photo"] #nameWrap .fillbar {
+  background: rgba(8, 14, 26, .62);
+  --veil: .74;
+}
+
+.name-cur {
+  position: relative; z-index: 1;
+  margin: var(--sp-3) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.name-in {
+  position: relative; z-index: 1;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
+  margin-top: var(--sp-3);
+  padding: 0 var(--sp-3);
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit; font-size: var(--fs-sm);
+}
+.name-in:focus { outline: none; border-color: var(--accent); }
+.name-in.is-bad { border-color: var(--warn); }
+
+html[data-theme="photo"] .fillbar .name-in {
+  background: rgba(10, 18, 34, .40);
+  border-color: rgba(214, 232, 250, .36);
+  color: #F2F6FF;
+}
+html[data-theme="photo"] .fillbar .name-in::placeholder { color: rgba(232, 244, 255, .58); }
+html[data-theme="photo"] .fillbar .name-in:focus { border-color: #DCEBFF; }
+
+/* 设置页里的"钟点"输入框：比普通文本框窄，够放下 23:30 就行。
+   ★ type=time 自带上下箭头和格式校验，宽度给足，别把秒数那一截挤出来 */
+.ctl-time {
+  flex: 0 0 auto;
+  width: 116px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 窄窗（手机 / 半屏）：别占满整宽，留一圈能看见后面的边 */
+@media (max-width: 520px) {
+  #fillWrap { right: var(--sp-2); bottom: var(--sp-2); width: calc(100vw - 16px); }
+}
+
+/* ============================================================
+   mini：这个页面不是"界面"，是托盘开的桌面小组件（2026-11-06）
+
+   用户原话：「点开始补全后直接把图片这个放在桌面右下角，
+   而不是先打开这个界面，出现这个界面的右下角」。
+
+   托盘用 `?fill=<日期>&mini=1` 开一个 430×430 的无地址栏小窗，页面自己
+   把顶栏、记录表、日历、提示条全藏起来 —— 剩下的就只有那张卡片。
+   ★ 只藏不删：同一个 index.html 两种形态，不另做一套页面。
+     两套页面迟早长得不一样，而这一张卡本来就和记录卡是同一套皮。
+   ============================================================ */
+html.mini,
+html.mini body {
+  overflow: hidden;
+  background: var(--bg);
+}
+html.mini .shell,
+html.mini .calpop,
+html.mini .settoast,
+html.mini #dayToast { display: none !important; }
+
+html.mini #fillWrap {
+  inset: 0;                       /* 盖掉上面那条 right/bottom */
+  width: auto;
+  padding: 0;                     /* ★ 窗框已经去掉了，卡片自己就是窗口的边界 */
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+}
+html.mini #fillWrap[hidden],
+html.mini #fillWrap.is-hidden { display: none; }
+
+/* ★ 卡片铺满整个窗（2026-11-06 深夜，用户：「只留中间红色矩形的内容，
+   外面那个框多余」）。在页面里这张卡是"浮在内容上的一张纸"，所以有圆角、
+   描边、外阴影；在小窗里窗口边界本身就是卡片边界，那三样全成了多余的一圈。
+   高度撑满之后，多出来的地方给中间那片天（.fillcard flex:1），
+   卡片不会变成"上面一块内容、下面一块深色空档"。 */
+html.mini .fillbar {
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  display: flex;
+  flex-direction: column;
+}
+html.mini .fillcard {
+  flex: 1 1 auto;
+  min-height: 0;                  /* 不然 flex 子项按内容撑，撑不住就溢出 */
+}
+
+/* 键盘走到这三颗按钮上时的框。浏览器默认那一圈白边在深蓝照片上很扎眼，
+   这里换成和主色同族的一圈细描边（鼠标点不出现，只有 Tab 才出现）。 */
+.fill-primary:focus-visible,
+.fill-ghost:focus-visible,
+.fill-x:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+html[data-theme="photo"] .fill-primary:focus-visible,
+html[data-theme="photo"] .fill-ghost:focus-visible,
+html[data-theme="photo"] .fill-x:focus-visible {
+  outline-color: rgba(226, 240, 255, .82);
+}

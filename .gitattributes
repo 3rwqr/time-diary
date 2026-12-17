@@ -1,0 +1,12 @@
+# 换行统一：代码和文档用 LF，Windows 批处理必须 CRLF（否则某些 Windows 版本会读错行）
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制，别当文本处理
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
